@@ -18,6 +18,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace game::obb_patch {
 
@@ -27,7 +28,23 @@ void start(const std::string& obb_host_path);
 
 // One string table with the texts changed; returns the input unchanged if it
 // is not one or nothing applies. `changed` counts the texts changed.
-std::string patch_string_table(const std::string& sbin, int* changed = nullptr);
+// `lang`: the table's folder name (ENG_US, SPA_ES...), for the texts the port
+// adds (0.4.0: the Options screen's ACHIEVEMENTS button).
+std::string patch_string_table(const std::string& sbin, int* changed = nullptr, const std::string& lang = "ENG_US");
+
+// A text of the game's English or Spanish string table by its key
+// ("WELCOME_HEADING" -> "WELCOME TO FAIRHAVEN"), once the tables were read;
+// "" if unknown.
+std::string game_text(const std::string& key, bool spanish);
+
+// The game's playlists (published/sounds/music/playlists.sb) with the
+// player's songs added to the race playlist (InRace): after the game's own
+// (mode kMix) or instead of them (kOnly). `added` counts the tracks added.
+struct PlaylistTrack {
+    std::string zip_name, artist, title;
+};
+std::string patch_playlists(const std::string& sbin, const std::vector<PlaylistTrack>& tracks, bool only,
+                            int* added = nullptr);
 // The layouts file with the controller pages' callouts moved; unchanged if it
 // is not the 1.3.128 file. `changed` is 1 when they moved.
 std::string patch_layouts(const std::string& sbin, int* changed = nullptr);

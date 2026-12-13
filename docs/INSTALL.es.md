@@ -146,6 +146,9 @@ sd:/switch/NFSMostWanted2012/
 ├── save/
 │   ├── progress/                     tu carrera: nfstr_save.sb
 │   └── settings/                     los ajustes del propio juego: idioma, versión, acuerdo
+├── music/                            TUS canciones para las carreras (MP3, FLAC), si las quieres
+├── states/                           tus estados guardados (slot1.state ... slot6.state)
+├── achievements.txt                  tus logros
 ├── cache/                            la caché del port (listas de código traducido; se puede borrar)
 ├── source/                           el código fuente del port (no hace falta para jugar)
 ├── settings.ini                      los ajustes del port (se crea la primera vez)
@@ -154,6 +157,27 @@ sd:/switch/NFSMostWanted2012/
 
 Puedes cambiar el nombre de la carpeta y del `.nro`, o moverlos: el port siempre usa la carpeta
 desde la que se abrió. Puedes borrar `source/` si necesitas espacio.
+
+## Tus propias canciones
+
+Crea una carpeta llamada `music` en la carpeta del port y pon ahí archivos MP3 o FLAC (también
+pueden ir en subcarpetas). La próxima vez que abras el juego se suman a la lista de canciones de
+las carreras: suenan en las carreras y aparecen en el recuadro de canción del menú de pausa con su
+artista y título (de las etiquetas del archivo, o de un nombre como `Artista - Título.mp3`). En la
+página CONTROLS & SOUND del menú de depuración (ZL + ZR + Menos), *Your songs* (tus canciones)
+elige **With the game's** (junto con las del juego, lo predeterminado), **Only yours** (solo las
+tuyas) u **Off** (apagado); en `settings.ini` es `custom_music`. Un archivo que en realidad no es
+MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y `log.txt` dice por qué.
+
+## Logros y estados guardados
+
+- **Logros**: Opciones → **LOGROS** (donde estaba MÁS JUEGOS). L/R cambian entre todos,
+  desbloqueados y bloqueados. Aparece un aviso cuando desbloqueas uno (se quita con
+  *Achievement notices* en la página CONTROLS & SOUND del menú de depuración).
+- **Estados guardados**: en una carrera, pausa → **ESTADOS** (donde estaba AYUDA; las páginas de
+  ayuda siguen en Opciones). Elige una casilla: **X** guarda, **A** carga, **Y** borra (pulsa dos
+  veces), **B** vuelve. Un estado solo se carga en el evento en el que se guardó. Tu partida (la
+  carrera completa) nunca se toca.
 
 ## Actualizar
 
@@ -183,6 +207,7 @@ switch/NFSMostWanted2012/save/progress/nfstr_save.sb
 El dinero (SP), la reputación y el rango Most Wanted, los autos y sus mejoras, y los eventos que
 hiciste están todos dentro de él. Copia ese archivo para respaldar tu carrera, y vuelve a copiarlo
 para recuperarla. Los ajustes del propio juego (idioma, acuerdo aceptado) están en `save/settings/`.
+Tus logros están en `achievements.txt` y tus estados guardados en `states/`, junto al `.nro`.
 
 ## Opcional: el script para PC
 

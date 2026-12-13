@@ -20,6 +20,30 @@
 #include "hle/hle.h"
 #include "platform/platform.h"
 
+#if !defined(__SWITCH__)
+#include <dlfcn.h>
+#endif
+
+// PC test builds only (issue #1): with NFSMW_GPU_MODEL set and the allocation
+// tracer of tools/ loaded, the GL calls that make the Switch's GPU driver take
+// memory from the heap (texture images and uploads, renderbuffers, buffers) are
+// written into its trace, so that a replay can rebuild the Switch's heap.
+namespace gltrace {
+using Fn = void (*)(int, unsigned long long, unsigned long long);
+inline Fn fn() {
+#if defined(__SWITCH__)
+    return nullptr;
+#else
+    static const Fn f = std::getenv("NFSMW_GPU_MODEL") ? (Fn)dlsym(RTLD_DEFAULT, "alloctrace_gl") : nullptr;
+    return f;
+#endif
+}
+enum Op { kTexImage = 10, kTexSub, kTexDelete, kGenMipmap, kRbStorage, kRbDelete, kBufData, kBufDelete, kFrame, kMinFilter };
+inline void ev(int op, unsigned long long p, unsigned long long n) {
+    if (Fn f = fn()) f(op, p, n);
+}
+}  // namespace gltrace
+
 #ifndef GL_READ_FRAMEBUFFER
 #define GL_READ_FRAMEBUFFER 0x8CA8
 #define GL_DRAW_FRAMEBUFFER 0x8CA9
@@ -229,6 +253,7 @@ void m_glDeleteBuffers(s32 n, u32 ids) {
     GL_TRACE("glDeleteBuffers");
     for (s32 i = 0; i < n; i++) {
         u32 id = mem::r32(ids + i * 4);
+        gltrace::ev(gltrace::kBufDelete, id, 0);
         if (id == g_array_buffer) g_array_buffer = 0;
         if (id == g_element_buffer) g_element_buffer = 0;
         for (AttribPtr& a : g_attrib_ptr)
@@ -810,12 +835,17 @@ void image(u32 id, u32 level, u64 bytes) {
     u64& b = g_bytes[id][level];
     g_total += bytes - b;
     b = bytes;
+    static const bool log = std::getenv("NFSMW_TEX_LOG") != nullptr;  // every texture of 4 MiB and more
+    if (log && bytes >= (4u << 20)) LOGI("TEXLOG image %u level %u %.1f MiB (total %.1f MiB)", id, level, bytes / 1048576.0, g_total / 1048576.0);
 }
 void erase(u32 id) {
     std::lock_guard lk(g_mu);
     auto it = g_bytes.find(id);
     if (it == g_bytes.end()) return;
-    for (auto& [lvl, b] : it->second) g_total -= b;
+    u64 sum = 0;
+    for (auto& [lvl, b] : it->second) g_total -= b, sum += b;
+    static const bool log = std::getenv("NFSMW_TEX_LOG") != nullptr;  // every texture of 4 MiB and more
+    if (log && sum >= (4u << 20)) LOGI("TEXLOG delete %u %.1f MiB (total %.1f MiB)", id, sum / 1048576.0, g_total / 1048576.0);
     g_bytes.erase(it);
 }
 u32 bytes_per_pixel(u32 fmt, u32 type) {
@@ -851,6 +881,7 @@ void m_glDeleteTextures(s32 n, u32 ids) {
         scene::g_tex.erase(id);
         aniso::g_mip.erase(id);
         texmem::erase(id);
+        gltrace::ev(gltrace::kTexDelete, id, 0);
         game::controller_art::forget_texture(id);
         for (u32& b : scene::g_bound_tex)
             if (b == id) b = 0;
@@ -900,6 +931,10 @@ void etc1_scan(u32 w, u32 h, u32 size, u32 data) {
 void f_glCompressedTexImage2D(u32 target, u32 level, u32 ifmt, u32 w, u32 h, u32 border, u32 size, u32 data) {
     if (level == 0) note_texture_format(ifmt, 0, (s32)w, (s32)h, true);
     if (ifmt == 0x8D64) etc1_scan(w, h, size, data);
+    if (target == GL_TEXTURE_2D && gltrace::fn())
+        gltrace::ev(gltrace::kTexImage,
+                    (u64)scene::g_bound_tex[scene::g_unit] | (u64)level << 32 | (u64)((data ? 1 : 0) | (ifmt == 0x8D64 ? 4 : 0)) << 40,
+                    size);
     if (target == GL_TEXTURE_2D) texmem::image(scene::g_bound_tex[scene::g_unit], level, size);
     g_glCompressedTexImage2D(target, level, ifmt, w, h, border, size, data);
 }
@@ -909,6 +944,11 @@ void m_glTexImage2D(u32 target, s32 level, s32 ifmt, s32 w, s32 h, s32 border, u
     if (!p_tex_image) p_tex_image = (TexImageFn)gl_proc("glTexImage2D");
     GL_TRACE("glTexImage2D");
     if (level == 0 && px) note_texture_format(fmt, type, w, h, false);
+    if (target == GL_TEXTURE_2D && w > 0 && h > 0 && gltrace::fn()) {
+        const u32 bpp = fmt == GL_RGB && type == GL_UNSIGNED_BYTE ? 4 : texmem::bytes_per_pixel(fmt, type);
+        gltrace::ev(gltrace::kTexImage, (u64)scene::g_bound_tex[scene::g_unit] | (u64)level << 32 | (u64)(px ? 1 : 0) << 40,
+                    (u64)w * (u64)h * bpp);
+    }
     if (target == GL_TEXTURE_2D && w > 0 && h > 0)
         texmem::image(scene::g_bound_tex[scene::g_unit], (u32)level, (u64)w * (u64)h * texmem::bytes_per_pixel(fmt, type));
     if (target == GL_TEXTURE_2D && level == 0) {
@@ -941,6 +981,13 @@ void m_glTexImage2D(u32 target, s32 level, s32 ifmt, s32 w, s32 h, s32 border, u
     glq::call_data<Args>(
         [](const Args& a, const void* d) {
             p_tex_image(a.target, a.level, a.ifmt, a.w, a.h, a.border, a.fmt, a.type, d);
+            if ((u64)a.w * (u64)a.h >= (1u << 20)) {
+                // The big ones (the map's and menus' pictures docked) are where
+                // memory runs out first; say so in log.txt (issue #1).
+                static const auto get_error = (GLenum(*)())gl_proc("glGetError");
+                if (get_error && get_error() == GL_OUT_OF_MEMORY)
+                    LOGE("GL: out of memory making a %dx%d texture", (int)a.w, (int)a.h);
+            }
         },
         Args{target, level, ifmt, w, h, border, fmt, type}, px ? mem::ptr<void>(px) : nullptr,
         px ? image_bytes(w, h, fmt, type) : 0);
@@ -949,6 +996,7 @@ void m_glTexParameteri(u32 target, u32 pname, s32 v) {
     LOAD(glTexParameteri);
     GL_TRACE("glTexParameteri");
     if (pname == GL_TEXTURE_MIN_FILTER && target == GL_TEXTURE_2D) {
+        gltrace::ev(gltrace::kMinFilter, (u64)scene::g_bound_tex[scene::g_unit] | (u64)(v >= 0x2700 && v <= 0x2703) << 32, 0);
         glq::call(p, target, pname, v);
         aniso::min_filter(target, scene::g_bound_tex[scene::g_unit], v);
         return;
@@ -966,8 +1014,11 @@ void m_glTexParameterf(u32 target, u32 pname, float v) {
     LOAD(glTexParameterf);
     GL_TRACE("glTexParameterf");
     glq::call(p, target, pname, v);
-    if (pname == GL_TEXTURE_MIN_FILTER && target == GL_TEXTURE_2D)
+    if (pname == GL_TEXTURE_MIN_FILTER && target == GL_TEXTURE_2D) {
+        gltrace::ev(gltrace::kMinFilter,
+                    (u64)scene::g_bound_tex[scene::g_unit] | (u64)((s32)v >= 0x2700 && (s32)v <= 0x2703) << 32, 0);
         aniso::min_filter(target, scene::g_bound_tex[scene::g_unit], (s32)v);
+    }
 }
 void m_glBindRenderbuffer(u32 target, u32 rb) {
     LOAD(glBindRenderbuffer);
@@ -982,6 +1033,7 @@ void m_glDeleteRenderbuffers(s32 n, u32 ids) {
     for (s32 i = 0; i < n; i++) {
         u32 id = mem::r32(ids + i * 4);
         scene::g_rb.erase(id);
+        gltrace::ev(gltrace::kRbDelete, id, 0);
         if (id == scene::g_bound_rb) scene::g_bound_rb = 0;
     }
     delete_names<&p_delete_renderbuffers>(n, ids);
@@ -991,6 +1043,8 @@ void m_glRenderbufferStorage(u32 target, u32 fmt, s32 w, s32 h) {
     GL_TRACE("glRenderbufferStorage");
     auto& r = scene::g_rb[scene::g_bound_rb];
     r.w = w, r.h = h, r.fmt = fmt;
+    gltrace::ev(gltrace::kRbStorage, scene::g_bound_rb,
+                (u64)w * (u64)h * (fmt == 0x8D62 || fmt == 0x81A5 || fmt == 0x8056 || fmt == 0x8057 ? 2 : 4));
     LOGD("renderbuffer %u: %dx%d format 0x%X", scene::g_bound_rb, w, h, fmt);
     if (r.target && scene::screen_sized(w, h)) {
         glq::call(p, target, fmt, scene::scaled_w(), scene::scaled_h());
@@ -1386,6 +1440,7 @@ void gl_set_msaa(int samples) {
 }
 int gl_msaa_samples() { return msaa::g_samples; }
 void gl_end_game_frame() {
+    gltrace::ev(gltrace::kFrame, 0, 0);
     if (msaa::g_samples > 0)
         glq::call(&msaa::resolve_and_rebind, msaa::g_w, msaa::g_h, msaa::host_fbo(scene::g_bound_fbo));
 }
@@ -1472,6 +1527,25 @@ void register_gles() {
     REG("glUnmapBufferOES", m_glUnmapBufferOES);
     REG("glGetBufferPointervOES", m_glGetBufferPointervOES);
     REG("eglGetProcAddress", h_eglGetProcAddress);
+    if (gltrace::fn()) {  // PC test builds: the GPU memory model's events (see gltrace)
+        REG("glBufferData", +[](u32 target, u32 size, u32 data, u32 usage) {
+            const u32 b = target == GL_ARRAY_BUFFER ? g_array_buffer : target == GL_ELEMENT_ARRAY_BUFFER ? g_element_buffer : 0;
+            gltrace::ev(gltrace::kBufData, b, size);
+            g_glBufferData(target, size, data, usage);
+        });
+        REG("glTexSubImage2D", +[](u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32 a8) {
+            if (a8) gltrace::ev(gltrace::kTexSub, scene::g_bound_tex[scene::g_unit], image_bytes((s32)a4, (s32)a5, a6, a7));
+            g_glTexSubImage2D(a0, a1, a2, a3, a4, a5, a6, a7, a8);
+        });
+        REG("glCompressedTexSubImage2D", +[](u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32 a8) {
+            if (a8) gltrace::ev(gltrace::kTexSub, scene::g_bound_tex[scene::g_unit], a7);
+            g_glCompressedTexSubImage2D(a0, a1, a2, a3, a4, a5, a6, a7, a8);
+        });
+        REG("glGenerateMipmap", +[](u32 a0) {
+            if (a0 == GL_TEXTURE_2D) gltrace::ev(gltrace::kGenMipmap, scene::g_bound_tex[scene::g_unit], 0);
+            g_glGenerateMipmap(a0);
+        });
+    }
 }
 
 }  // namespace hle

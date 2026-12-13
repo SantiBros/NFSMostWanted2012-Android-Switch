@@ -141,6 +141,9 @@ sd:/switch/NFSMostWanted2012/
 ├── save/
 │   ├── progress/                     your career: nfstr_save.sb
 │   └── settings/                     the game's own settings: language, version, agreement
+├── music/                            YOUR songs for the races (MP3, FLAC), if you want them
+├── states/                           your save states (slot1.state ... slot6.state)
+├── achievements.txt                  your achievements
 ├── cache/                            the port's own cache (translated-code lists; safe to delete)
 ├── source/                           the port's source code (not needed to play)
 ├── settings.ini                      the port's settings (created at the first start)
@@ -149,6 +152,24 @@ sd:/switch/NFSMostWanted2012/
 
 The folder and the `.nro` can be renamed or moved: the port always uses the folder it was started
 from. `source/` can be deleted if you need the space.
+
+## Your own songs
+
+Make a folder named `music` in the port's folder and put MP3 or FLAC files in it (subfolders are
+fine). At the next start they join the game's race playlist: they play in races and show in the
+pause menu's song box with their artist and title (from the file's tags, or from a file name like
+`Artist - Title.mp3`). In the debug menu (ZL + ZR + Minus), CONTROLS & SOUND, *Your songs* picks
+**With the game's** (the default), **Only yours** or **Off** (`custom_music` in `settings.ini`). A file that
+isn't really MP3 or FLAC, or is damaged or cut short, is left out, and `log.txt` says why.
+
+## Achievements and save states
+
+- **Achievements**: Options → **ACHIEVEMENTS** (where MORE GAMES was). L/R switch between all,
+  unlocked and locked. A notice shows when one unlocks (*Achievement notices* in the debug menu's
+  CONTROLS & SOUND page turns it off).
+- **Save states**: in a race, pause → **SAVE STATES** (where HELP was; the help pages are still in
+  Options). Pick a slot: **X** saves, **A** loads, **Y** deletes (press twice), **B** goes back. A
+  state loads only in the event it was saved in. Your career save is never touched.
 
 ## Updating
 
@@ -177,7 +198,8 @@ switch/NFSMostWanted2012/save/progress/nfstr_save.sb
 
 Money (SP), reputation and Most Wanted rank, cars and upgrades and the events you've done are all
 records inside it. Copy that file to back up your career, and copy it back to restore it. The game's
-own settings (language, accepted agreement) are in `save/settings/`.
+own settings (language, accepted agreement) are in `save/settings/`. Your achievements are in
+`achievements.txt` and your save states in `states/`, beside the `.nro`.
 
 ## Optional: the PC script
 

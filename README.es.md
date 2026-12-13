@@ -45,22 +45,21 @@ algo falla, abre un [issue](../../issues) con tu `log.txt`: así empieza la sigu
 > PlayStation 3, Xbox 360, PS Vita, Wii U o iOS de Most Wanted (2012) no sirven.
 
 > [!TIP]
-> **Novedades de la 0.3.2**
-> - **Vibración**: cada choque da un golpe (leve, medio o fuerte, según lo califica el propio juego) y
->   el nitro una vibración continua. Apagada, baja, normal o fuerte en el menú de depuración.
-> - **Los 11 idiomas**: el ruso, el japonés, el coreano y el chino salían en blanco; las letras que la
->   fuente del juego no tiene ahora salen de las fuentes de la propia Switch ([#2](../../issues/2)).
-> - **El ícono de tu juego**: después de abrirlo por primera vez, el Homebrew Menu muestra el ícono del
->   juego (sacado de tu propio APK) y el título "NFS Most Wanted 2012", y también un forwarder creado
->   después ([#3](../../issues/3)).
-> - **Mapa en el dock**: en el dock, el mapa podía dejar de cargar después de unos eventos y al entrar a
->   un evento el juego se cerraba. Los paquetes de texturas grandes que el juego carga en el dock ahora
->   van aparte en memoria ([#1](../../issues/1)).
-> - El filtrado de texturas ahora se llama **filtrado anisotrópico** (tu ajuste se conserva).
+> **Novedades de la 0.4.0**
+> - **Logros**: 37 propios del port, cada uno con su ícono, en **Opciones → LOGROS**, con barras de
+>   progreso y un aviso cuando desbloqueas uno.
+> - **Estados guardados**: en una carrera, **pausa → ESTADOS**. Seis casillas con una imagen: guarda
+>   la carrera en cualquier momento y vuelve a cargarla. Tu partida nunca se toca.
+> - **Tus propias canciones**: los archivos MP3 o FLAC de una carpeta `music` suenan en las carreras
+>   junto con las canciones del juego (o en su lugar) y aparecen en el recuadro de canción del menú de
+>   pausa.
+> - **El mapa en el dock, corregido de verdad**: se encontró y se corrigió la causa real del mapa que
+>   dejaba de cargar después de unos eventos en el dock ([#1](../../issues/1)). En la Switch, el
+>   driver gráfico toma la memoria de cada textura de la memoria propia del port; ahora los bloques
+>   grandes y los pequeños van en zonas separadas, como en Android.
 >
-> La 0.3.1 trajo los efectos de los celulares de gama alta, antialiasing, cargas más rápidas y la
-> corrección de las sesiones largas. Todos los detalles están en el [registro de cambios](CHANGELOG.md)
-> (en inglés).
+> La 0.3.2 trajo la vibración, los 11 idiomas y el ícono de tu juego. Todos los detalles están en el
+> [registro de cambios](CHANGELOG.md) (en inglés).
 
 ## Capturas
 
@@ -101,8 +100,16 @@ consola.</sub></p>
     <td><img src="docs/images/screenshots/phone-effects.jpg" alt="Una carrera en nivel de detalle Medio con los efectos de celulares: neblina sobre la ciudad, la calle mojada y brillante"></td>
   </tr>
   <tr>
-    <td align="center"><sub>El menú de pausa, en plena carrera</sub></td>
+    <td align="center"><sub>El menú de pausa, en plena carrera (ESTADOS es nuevo en la 0.4.0)</sub></td>
     <td align="center"><sub>Nuevo en la 0.3.1: los efectos de los celulares de gama alta (neblina, calle mojada) en el nivel de detalle recomendado</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/achievements.jpg" alt="La página de logros: logros desbloqueados y bloqueados con sus íconos y su progreso"></td>
+    <td><img src="docs/images/screenshots/save-states.jpg" alt="La página de estados guardados: seis casillas, una con una imagen de la carrera"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.4.0: logros (Opciones → LOGROS; la captura está en inglés)</sub></td>
+    <td align="center"><sub>Nuevo en la 0.4.0: estados guardados (pausa → ESTADOS)</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/debug-menu.jpg" alt="El menú de depuración del port, página GRAPHICS"></td>
@@ -144,6 +151,14 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
 - **Dirección con giroscopio (opcional).** Inclina la consola o el control como un volante.
 - **Vibración.** Un golpe en cada choque, más fuerte si es fuerte, y una vibración mientras usas el
   nitro.
+- **Logros.** 37 logros hechos para el port, con sus propios íconos pixelados, en el menú Opciones del
+  propio juego: medallas de oro, la lista Most Wanted, derrapes y saltos, derribos, autos y más. El
+  progreso que ya tiene tu partida cuenta.
+- **Estados guardados.** Pausa una carrera, guárdala en una de seis casillas (con una imagen) y
+  vuelve a cargarla cuando quieras, incluso después de cerrar el juego. Nunca tocan tu partida.
+- **Tus propias canciones.** Pon archivos MP3 o FLAC en la carpeta `music`: se suman a la lista de
+  canciones de las carreras con su artista y título. Los archivos dañados o no compatibles se
+  saltan, nunca cierran el juego.
 - **Todos los idiomas se leen.** El ruso, el japonés, el coreano y el chino usan las fuentes de la
   propia Switch para las letras que la fuente del juego no tiene.
 - **El ícono de tu juego en tu copia.** La primera vez, el port saca el ícono de tu APK y lo pone,
@@ -164,8 +179,8 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
 - **Menú de depuración** (ZL + ZR + Menos), cuatro páginas que cambias con L / R: rendimiento (límite
   de FPS, VSync, relojes de CPU / GPU / memoria, el impulso al cargar), gráficos (nivel de detalle,
   efectos de celulares, antialiasing, filtrado anisotrópico, resolución 3D, contador de FPS), controles
-  y sonido (inclinación para girar, vibración, volumen) e información en vivo (relojes, temperaturas, batería,
-  tiempos de carga).
+  y sonido (inclinación para girar, vibración, volumen, tus canciones, avisos de logros) e información
+  en vivo (relojes, temperaturas, batería, tiempos de carga).
 - **Tres cierres inesperados del juego original, corregidos** en el port.
 
 ## Qué necesitas
@@ -188,7 +203,7 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
 <img src="docs/images/install-steps.es.png" alt="Instalar en 4 pasos: descarga el zip, copia la carpeta switch a la SD, agrega tu APK y tu OBB a la carpeta game, abre con R + cualquier juego" width="100%">
 
 1. **Descarga.** En la página de [Releases](../../releases), en la sección **Assets**,
-   descarga `NFSMostWanted2012-0.3.2.zip` (no "Source code", que es solo para desarrolladores) y
+   descarga `NFSMostWanted2012-0.4.0.zip` (no "Source code", que es solo para desarrolladores) y
    descomprímelo en tu computadora.
 2. **Copia a la SD.** Copia la carpeta `switch` del zip a la raíz de tu tarjeta SD.
 3. **Agrega tu juego.** Copia tu APK y tu OBB en `switch/NFSMostWanted2012/game/`. No los
@@ -208,7 +223,7 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
 
 ```
 sd:/switch/NFSMostWanted2012/
-├── NFSMostWanted2012-0.3.2.nro   el port
+├── NFSMostWanted2012-0.4.0.nro   el port
 ├── README.txt                    la guía del jugador (en inglés)
 ├── LICENSES.txt                  componentes de código abierto y sus licencias
 ├── game/                         TUS archivos del juego (nunca los compartas)
@@ -219,6 +234,9 @@ sd:/switch/NFSMostWanted2012/
 ├── save/
 │   ├── progress/                 tu carrera: dinero, reputación, autos, eventos
 │   └── settings/                 los ajustes del propio juego (idioma, ...)
+├── music/                        TUS canciones para las carreras (MP3, FLAC), si agregas alguna
+├── states/                       tus estados guardados
+├── achievements.txt              tus logros
 ├── cache/                        la caché del port: acelera las siguientes cargas (se puede borrar)
 ├── source/                       el código fuente del port (no hace falta para jugar)
 ├── settings.ini                  los ajustes del port (también se cambian en el menú de depuración)
@@ -315,7 +333,10 @@ se guardan al momento en `settings.ini`.
 | Vibración | 🧪 Nuevo en la 0.3.2: los choques, comprobados en la versión de prueba para PC; falta confirmar cómo se siente en cada control |
 | Los 11 idiomas (también ruso, japonés, coreano y chino) | ✅ Se leen desde la 0.3.2, confirmado en una Switch Lite |
 | El ícono y el título del juego en tu copia | ✅ Nuevo en la 0.3.2, confirmado en una Switch Lite |
-| Jugar en el dock durante muchos eventos | 🧪 La 0.3.2 corrige el mapa que dejaba de cargar después de unos eventos ([#1](../../issues/1)): falta confirmarlo en una consola |
+| Jugar en el dock durante muchos eventos | 🧪 La 0.4.0 corrige la causa real del mapa que dejaba de cargar después de unos eventos ([#1](../../issues/1)), medida en la PC reproduciendo una sesión en el dock con el mismo asignador de memoria de la Switch: falta confirmarlo en una consola en el dock |
+| Logros | 🧪 Nuevo en la 0.4.0: funciona en la versión de prueba para PC |
+| Estados guardados | 🧪 Nuevo en la 0.4.0: funciona en la versión de prueba para PC, también después de cerrar y volver a abrir el juego |
+| Tus propias canciones (MP3, FLAC) | 🧪 Nuevo en la 0.4.0: funciona en la versión de prueba para PC |
 | Giroscopio, relojes personalizados | 🧪 Nuevo, aún sin confirmar en muchas consolas: se agradecen comentarios |
 | Funciones en línea (Autolog, clasificaciones, cuenta EA, tienda) | ❌ No disponibles: el port no usa internet a propósito |
 
@@ -336,9 +357,11 @@ consolas. Los reportes de más consolas son los que más ayudan, en español o e
 | 🔌 **Poner y sacar del dock mientras juegas** (nuevo en la 0.3.0) | En una Switch o Switch OLED, pon la consola en el dock y sácala durante una carrera y en los menús. ¿La imagen se ve bien? |
 | ⏱️ **Tiempos de carga** (nuevo en la 0.3.1) | La CPU ahora funciona a 1785 MHz mientras el juego carga. `log.txt` tiene una línea `loading screen: ... s` por cada pantalla de carga: ¿cuánto duran las tuyas? |
 | ✨ **Antialiasing y efectos de celulares** (nuevo en la 0.3.1) | Activa el antialiasing (menú de depuración → GRAPHICS) y juega un poco, en portátil y en el dock si puedes: ¿los FPS se mantienen en 30? |
+| 🗺️ **En el dock, varios eventos** (corregido en la 0.4.0) | En el dock, juega cuatro o cinco eventos seguidos y vuelve al mapa entre ellos: ¿el mapa sigue cargando? Cada línea `perf:` de `log.txt` ahora muestra la memoria propia del port (`host heap ...`). |
+| 💾 **Estados guardados** (nuevo en la 0.4.0) | En una carrera, guarda en una casilla, sigue manejando y luego cárgala: ¿todo vuelve a estar donde estaba? ¿Se sigue cargando después de cerrar y volver a abrir el juego? |
+| 🎵 **Tus propias canciones** (nuevo en la 0.4.0) | Pon algunos archivos MP3 o FLAC en la carpeta `music`: ¿suenan en las carreras, con el artista y el título correctos? |
+| 🏆 **Logros** (nuevo en la 0.4.0) | Juega algunos eventos y abre Opciones → LOGROS: ¿se desbloquean los que ganaste? |
 | 📳 **Vibración** (nuevo en la 0.3.2) | Choca contra una pared y luego usa el nitro: ¿el control vibra, y se siente bien (portátil, Joy-Con, Pro Controller)? |
-| 🗺️ **En el dock, varios eventos** (nuevo en la 0.3.2) | En el dock, juega tres o cuatro eventos seguidos y vuelve al mapa entre ellos: ¿el mapa sigue cargando? `log.txt` ahora muestra la memoria del juego. |
-| 🖼️ **Ícono en un forwarder** (nuevo en la 0.3.2) | Después de abrir la 0.3.2 por primera vez, crea un forwarder: ¿muestra el ícono del juego y el título "NFS Most Wanted 2012"? |
 | 🏎️ **FPS** | Activa el contador de FPS en el menú de depuración (ZL + ZR + Menos) y juega algunas carreras. Las líneas `perf:` de `log.txt` dicen qué limita los FPS. |
 | 🪟 **Reflejos** | Si las ventanas de los edificios se ven mal en tu consola, una foto ayuda. |
 | 🌍 **Idiomas** | Si un texto todavía dice MOGA, o el + y el − se ven mal en tu idioma, una captura ayuda. |
@@ -441,6 +464,30 @@ publicado nunca trae imágenes de EA. El script opcional `prepare_sd.py` hace lo
 </details>
 
 <details>
+<summary><b>¿Puedo agregar mi propia música?</b></summary>
+
+Sí, desde la 0.4.0. Crea una carpeta llamada `music` en la carpeta del port
+(`switch/NFSMostWanted2012/music/`) y copia ahí archivos MP3 o FLAC; también pueden ir en
+subcarpetas. La próxima vez que abras el juego se suman a la lista de canciones de las carreras y
+aparecen en el recuadro de canción del menú de pausa con su artista y título, sacados de las
+etiquetas del archivo o de un nombre como `Artista - Título.mp3`. En el menú de depuración (ZL + ZR +
+Menos), CONTROLS & SOUND, *Your songs* elige si suenan **junto con** las del juego (lo
+predeterminado), **en su lugar** o nunca. Los archivos que en realidad no son MP3 ni FLAC, o que
+están dañados o cortados, se saltan, y `log.txt` dice por qué. Usa solo música que tengas derecho a
+usar.
+</details>
+
+<details>
+<summary><b>¿Cómo funcionan los estados guardados? ¿Reemplazan mi partida?</b></summary>
+
+No: nunca tocan tu partida. En una carrera, pausa y elige **ESTADOS**: **X** guarda la carrera tal
+como está en la casilla elegida (con una imagen), **A** la carga y **Y** la borra (pulsa dos veces).
+Un estado devuelve los autos de los corredores, tu nitro y el reloj de la carrera, y solo se carga en
+el evento en el que se guardó. Las seis casillas son archivos en `states/`, que se conservan al
+cerrar el juego o al actualizar el port.
+</details>
+
+<details>
 <summary><b>El juego va lento. ¿Qué puedo hacer?</b></summary>
 
 Abre el menú de depuración (ZL + ZR + Menos) y activa el contador de FPS. Subir el reloj de la CPU es
@@ -504,7 +551,7 @@ cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMA
 cmake --build build-switch -j
 ```
 
-El resultado es `build-switch/NFSMostWanted2012-0.3.2.nro`. Los detalles están en
+El resultado es `build-switch/NFSMostWanted2012-0.4.0.nro`. Los detalles están en
 [docs/BUILDING.md](docs/BUILDING.md) (en inglés).
 
 ## Apoyo

@@ -17,18 +17,22 @@
 #include "core/elf.h"
 #include "core/jit_cache.h"
 #include "core/memory.h"
+#include "game/achievements.h"
 #include "game/audio.h"
 #include "game/config.h"
 #include "game/controller_art.h"
+#include "game/custom_music.h"
 #include "game/fixes.h"
 #include "game/input.h"
 #include "game/debug_menu.h"
 #include "game/motion.h"
 #include "game/paths.h"
 #include "game/setup.h"
+#include "game/states.h"
 #include "game/native.h"
 #include "game/obb_patch.h"
 #include "game/perf.h"
+#include "game/port_menu.h"
 #include "game/icon.h"
 #include "game/prefs.h"
 #include "game/rumble.h"
@@ -96,6 +100,9 @@ int main(int argc, char** argv) {
     game::paths::init(argc, argv);  // the port's folder: where the .nro was started from
     crash::install();                // a crash of the port is reported in log.txt
     platform::startup_checks();
+    // Switch: blocks of 1 MiB and more (the guest space, the JIT, the GPU's
+    // textures) from here on go to their own region at the top of the heap.
+    platform::host_heap_init();
     platform::sample_set_main_thread();
     parse_args(argc, argv);
     auto& S = game::settings();
@@ -231,6 +238,10 @@ int main(int argc, char** argv) {
     game::audio::install();  // sound volume
     game::native::apply();  // native versions of the game's hottest OBB-reading code
     game::rumble::install();  // vibration from the game's camera shakes (0.3.2)
+    game::custom_music::install_hook();  // which song plays (0.4.0)
+    game::achievements::install();  // the game's counters (0.4.0)
+    game::states::install();        // save states: the race's objects (0.4.0)
+    game::port_menu::install();     // the ACHIEVEMENTS and SAVE STATES buttons (0.4.0)
     game::ui::init();  // controller navigation for the touch menus
     // JIT cache: after every patch to the game's code, before any of it runs.
     if (game::prefs::at_startup().jit_cache && !std::getenv("NFSMW_NO_JIT_CACHE")) {
@@ -322,7 +333,10 @@ int main(int argc, char** argv) {
             static auto last = std::chrono::steady_clock::now();
             const auto now = std::chrono::steady_clock::now();
             game::rumble::hold(game::debug_menu::is_open());
-            game::rumble::frame(std::chrono::duration<float>(now - last).count());
+            const float dt = std::chrono::duration<float>(now - last).count();
+            game::rumble::frame(dt);
+            if (started) game::achievements::tick(dt);  // 0.4.0
+            game::states::frame();
             last = now;
         }
         if (frame == 60) jit_cache::spare_may_go();  // the game's service threads are running by now
@@ -407,6 +421,7 @@ int main(int argc, char** argv) {
                 }
             }
             game::perf::record_tick(tick_ms, gl_ms, calls);
+            game::states::capture_picture(S.width, S.height);  // the race before the pause menu (0.4.0)
             acc_tick += tick_ms;
             acc_gl += gl_ms;
             acc_calls += (double)calls;
@@ -428,6 +443,8 @@ int main(int argc, char** argv) {
             game::ui::update();
             game::ui::draw(S.width, S.height);
             game::input::draw_overlay(S.width, S.height);
+            game::port_menu::draw(S.width, S.height);         // 0.4.0
+            game::achievements::draw_notices(S.width, S.height);
             game::perf::draw_counter(S.width, S.height);
             game::debug_menu::draw(S.width, S.height);  // on top of everything
         }
@@ -439,6 +456,35 @@ int main(int argc, char** argv) {
             if (dc == "fbtrace") hle::gl_fbtrace(2);
             if (dc == "profile") prof_frames = 200;
             if (dc == "sample") platform::sample_start();
+            // Reverse engineering (desktop): the whole guest memory to a file,
+            // with libapp.so's base in its name.
+            if (dc.rfind("state_check", 0) == 0) game::states::debug_check(dc.c_str() + 11);
+            if (dc.rfind("state_save", 0) == 0 || dc.rfind("state_load", 0) == 0) {  // state_save1...
+                const int slot = std::atoi(dc.c_str() + 10) - 1;
+                const auto r = dc[6] == 's' ? game::states::save(slot) : game::states::load(slot);
+                LOGI("debug: %s: %s", dc.c_str(), game::states::result_text(r));
+            }
+            if (dc.rfind("memdump", 0) == 0) {
+                elf::Module* app = elf::find("libapp.so");
+                char name[160];
+                std::snprintf(name, sizeof name, "%s/%s_%08X.bin", game::paths::root().c_str(), dc.c_str(),
+                              app ? app->base : 0);
+                if (FILE* df = std::fopen(name, "wb")) {
+                    // 1 MiB at a time; parts that cannot be read (not mapped) as zeros.
+                    static std::vector<u8> zeros(1 << 20);
+                    setvbuf(df, nullptr, _IONBF, 0);
+                    for (u64 a = 0; a < mem::g_size; a += 1 << 20) {
+                        const size_t n = (size_t)std::min<u64>(1 << 20, mem::g_size - a);
+                        if (std::fwrite(mem::g_base + a, 1, n, df) != n) {
+                            std::clearerr(df);
+                            std::fseek(df, (long)a, SEEK_SET);
+                            std::fwrite(zeros.data(), 1, n, df);
+                        }
+                    }
+                    std::fclose(df);
+                    LOGI("memdump: %s", name);
+                }
+            }
             // Graphics options for comparisons: "cmd af<N>" (texture filtering), "cmd aa<N>" (anti-aliasing).
             if (dc.size() > 2 && (dc.rfind("af", 0) == 0 || dc.rfind("aa", 0) == 0)) {
                 const int n = std::atoi(dc.c_str() + 2);

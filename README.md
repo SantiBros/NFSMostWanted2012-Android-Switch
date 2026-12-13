@@ -44,21 +44,20 @@ breaks, open an [issue](../../issues) with your `log.txt`: that's where the next
 > Wii U or iOS versions of Most Wanted (2012) don't work.
 
 > [!TIP]
-> **New in 0.3.2**
-> - **Vibration**: every crash gives a thump (light, medium or hard, as the game itself rates it) and
->   nitro a steady buzz. Off, low, normal or strong in the debug menu.
-> - **All 11 languages**: Russian, Japanese, Korean and Chinese were blank; the letters the game's
->   font lacks now come from the Switch's own fonts ([#2](../../issues/2)).
-> - **Your game's icon**: after the first start, the Homebrew Menu shows the game's icon (from your
->   own APK) and the title "NFS Most Wanted 2012", and so does a forwarder made after that
->   ([#3](../../issues/3)).
-> - **Docked map fix**: docked, the map could stop loading after a few events, then entering an event
->   crashed. The big texture packs the game loads when docked are now kept apart in memory
->   ([#1](../../issues/1)).
-> - Texture filtering is now called **anisotropic filtering** (your setting is kept).
+> **New in 0.4.0**
+> - **Achievements**: 37 of the port's own, each with its own icon, in **Options → ACHIEVEMENTS**,
+>   with progress bars and a notice when one unlocks.
+> - **Save states**: in a race, **pause → SAVE STATES**. Six slots with a picture: save the race at
+>   any moment and load it again. Your career save is never touched.
+> - **Your own songs**: MP3 or FLAC files in a `music` folder play in the races with the game's
+>   songs (or instead of them), and show in the pause menu's song box.
+> - **Docked map fix, for real**: the actual cause of the map that stopped loading after a few
+>   events docked ([#1](../../issues/1)) was found and fixed. On the Switch the graphics driver
+>   takes every texture's memory from the port's own heap; big and small pieces now have separate
+>   areas, as on Android.
 >
-> 0.3.1 brought the effects of high-end phones, anti-aliasing, faster loading and the fix for long
-> sessions. All the details are in the [changelog](CHANGELOG.md).
+> 0.3.2 brought vibration, all 11 languages and your game's icon. All the details are in the
+> [changelog](CHANGELOG.md).
 
 ## Screenshots
 
@@ -98,8 +97,16 @@ Switch's handheld resolution. It shows how the game looks, not the console's fra
     <td><img src="docs/images/screenshots/phone-effects.jpg" alt="A race at detail level Medium with the phone effects: haze over the city, a wet, shiny road"></td>
   </tr>
   <tr>
-    <td align="center"><sub>The pause menu, mid-race</sub></td>
+    <td align="center"><sub>The pause menu, mid-race (SAVE STATES is new in 0.4.0)</sub></td>
     <td align="center"><sub>New in 0.3.1: the effects of high-end phones (haze, wet road) at the recommended detail level</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/achievements.jpg" alt="The Achievements page: unlocked and locked achievements with their icons and progress"></td>
+    <td><img src="docs/images/screenshots/save-states.jpg" alt="The Save States page: six slots, one with a picture of the race"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.4.0: achievements (Options → ACHIEVEMENTS)</sub></td>
+    <td align="center"><sub>New in 0.4.0: save states (pause → SAVE STATES)</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/debug-menu.jpg" alt="The port's debug menu, GRAPHICS page"></td>
@@ -136,6 +143,13 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
   highlight you move with the D-pad, drawn in the game's own style. The touch screen still works.
 - **Optional gyro steering.** Tilt the console or the controller like a steering wheel.
 - **Vibration.** A thump for every crash, stronger for a hard one, and a buzz while you use nitro.
+- **Achievements.** 37 achievements made for the port, with their own pixel-art icons, in the
+  game's own Options menu: gold medals, the Most Wanted list, drifts and jumps, takedowns, cars,
+  and more. Progress already in your save counts.
+- **Save states.** Pause a race, save it in one of six slots (with a picture), and load it again
+  whenever you like, even after closing the game. They never touch your career save.
+- **Your own songs.** Drop MP3 or FLAC files into the `music` folder: they join the race playlist
+  with their artist and title. Broken or unsupported files are skipped, never a crash.
 - **Every language readable.** Russian, Japanese, Korean and Chinese use the Switch's own fonts
   for the letters the game's font lacks.
 - **Your game's icon on your copy.** At the first start the port takes the icon from your APK and
@@ -154,7 +168,8 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
 - **Debug menu** (ZL + ZR + Minus), four pages switched with L / R: performance (frame-rate limit,
   VSync, CPU / GPU / memory clocks, the loading boost), graphics (detail level, phone effects,
   anti-aliasing, anisotropic filtering, 3D resolution, a frame-rate counter), controls & sound (tilt
-  steering, vibration, volume) and live information (clocks, temperatures, battery, loading times).
+  steering, vibration, volume, your songs, achievement notices) and live information (clocks,
+  temperatures, battery, loading times).
 - **Three crashes of the original game fixed** in the loader.
 
 ## What you need
@@ -176,7 +191,7 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
 <img src="docs/images/install-steps.png" alt="Install in 4 steps: download the zip, copy the switch folder to the SD card, add your APK and OBB to the game folder, start with R + any game" width="100%">
 
 1. **Download.** On the [Releases](../../releases) page, under **Assets**, download
-   `NFSMostWanted2012-0.3.2.zip` (not "Source code", which is only for developers) and unzip it on
+   `NFSMostWanted2012-0.4.0.zip` (not "Source code", which is only for developers) and unzip it on
    your computer.
 2. **Copy to the SD card.** Copy the `switch` folder from the zip to the root of your SD card.
 3. **Add your game.** Copy your APK and your OBB into `switch/NFSMostWanted2012/game/`. Don't unzip or
@@ -195,7 +210,7 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
 
 ```
 sd:/switch/NFSMostWanted2012/
-├── NFSMostWanted2012-0.3.2.nro   the port
+├── NFSMostWanted2012-0.4.0.nro   the port
 ├── README.txt                    the player's guide
 ├── LICENSES.txt                  open-source components and their licenses
 ├── game/                         YOUR game files (never share them)
@@ -206,6 +221,9 @@ sd:/switch/NFSMostWanted2012/
 ├── save/
 │   ├── progress/                 your career: money, reputation, cars, events
 │   └── settings/                 the game's own settings (language, ...)
+├── music/                        YOUR songs for the races (MP3, FLAC), if you add any
+├── states/                       your save states
+├── achievements.txt              your achievements
 ├── cache/                        the port's own cache: makes later starts load faster (safe to delete)
 ├── source/                       the port's source code (not needed to play)
 ├── settings.ini                  the port's settings (also changed in the debug menu)
@@ -299,7 +317,10 @@ in `settings.ini`.
 | Vibration | 🧪 New in 0.3.2: crashes checked on the PC test build; how it feels on each controller still to be confirmed |
 | All 11 languages (Russian, Japanese, Korean, Chinese included) | ✅ Readable since 0.3.2, confirmed on a Switch Lite |
 | The game's icon and title on your copy | ✅ New in 0.3.2, confirmed on a Switch Lite |
-| Docked play over many events | 🧪 0.3.2 fixes the map that stopped loading after a few events ([#1](../../issues/1)): to be confirmed on a console |
+| Docked play over many events | 🧪 0.4.0 fixes the actual cause of the map that stopped loading after a few events ([#1](../../issues/1)), measured on the PC by replaying a docked session through the Switch's own memory allocator: to be confirmed on a docked console |
+| Achievements | 🧪 New in 0.4.0: working on the PC test build |
+| Save states | 🧪 New in 0.4.0: working on the PC test build, also after closing and reopening the game |
+| Your own songs (MP3, FLAC) | 🧪 New in 0.4.0: working on the PC test build |
 | Gyro steering, custom clocks | 🧪 New, not yet confirmed on many consoles: feedback welcome |
 | Online features (Autolog, leaderboards, EA account, store) | ❌ Not available: the port is offline by design |
 
@@ -319,9 +340,11 @@ more consoles help the most, in English or Spanish, with `log.txt` from the port
 | 🔌 **Docking while playing** (new in 0.3.0) | On a Switch or Switch OLED, put the console in the dock and take it out during a race and in the menus. Does the picture stay right? |
 | ⏱️ **Loading times** (new in 0.3.1) | The CPU now runs at 1785 MHz while the game loads. `log.txt` has a `loading screen: ... s` line for each loading screen: how long are yours? |
 | ✨ **Anti-aliasing and phone effects** (new in 0.3.1) | Turn on anti-aliasing (debug menu → GRAPHICS) and race a little, handheld and docked if you can: does the frame rate stay at 30? |
+| 🗺️ **Docked, several events** (fixed in 0.4.0) | Docked, play four or five events in a row and go back to the map between them: does the map still load? Each `perf:` line in `log.txt` now shows the port's own memory (`host heap ...`). |
+| 💾 **Save states** (new in 0.4.0) | In a race, save in a slot, drive on, then load it: is everything where it was? Does it still load after closing and reopening the game? |
+| 🎵 **Your own songs** (new in 0.4.0) | Put a few MP3 or FLAC files in the `music` folder: do they play in races, with the right artist and title? |
+| 🏆 **Achievements** (new in 0.4.0) | Play a few events and open Options → ACHIEVEMENTS: do the ones you earned unlock? |
 | 📳 **Vibration** (new in 0.3.2) | Crash into a wall, then use nitro: does the controller rumble, and does it feel right (handheld, Joy-Con, Pro Controller)? |
-| 🗺️ **Docked, several events** (new in 0.3.2) | Docked, play three or four events in a row and go back to the map between them: does the map still load? `log.txt` now shows the game's memory. |
-| 🖼️ **Icon on a forwarder** (new in 0.3.2) | After the first start of 0.3.2, make a forwarder: does it show the game's icon and the title "NFS Most Wanted 2012"? |
 | 🏎️ **Frame rate** | Turn on the frame-rate counter in the debug menu (ZL + ZR + Minus) and play a few races. The `perf:` lines in `log.txt` say what holds the frame rate back. |
 | 🪟 **Reflections** | If the building windows look wrong on your console, a photo helps. |
 | 🌍 **Languages** | If a text still says MOGA, or + / − look wrong in your language, a screenshot helps. |
@@ -422,6 +445,27 @@ PC with `--nro` (see the [install guide](docs/INSTALL.md#optional-the-pc-script)
 </details>
 
 <details>
+<summary><b>Can I add my own music?</b></summary>
+
+Yes, since 0.4.0. Make a folder named `music` in the port's folder (`switch/NFSMostWanted2012/music/`)
+and copy MP3 or FLAC files into it; subfolders are fine. At the next start they join the races'
+playlist and show in the pause menu's song box with their artist and title, taken from the file's
+tags or from a name like `Artist - Title.mp3`. In the debug menu (ZL + ZR + Minus), CONTROLS &
+SOUND, *Your songs* chooses whether they play **with the game's** songs (the default), **instead of
+them**, or not at all. Files that aren't really MP3 or FLAC, or that are damaged or cut short, are
+skipped, and `log.txt` says why. Only use music you have the right to use.
+</details>
+
+<details>
+<summary><b>How do save states work? Do they replace my save?</b></summary>
+
+No: they never touch your career save. In a race, pause and choose **SAVE STATES**: **X** saves the
+race as it is in the selected slot (with a picture), **A** loads it, **Y** deletes it (press twice).
+A state brings back the racers' cars, your nitro and the race clock, and loads only in the event it
+was saved in. The six slots are files in `states/`, kept when you close the game or update the port.
+</details>
+
+<details>
 <summary><b>The game runs slowly. What can I do?</b></summary>
 
 Open the debug menu (ZL + ZR + Minus) and turn on the frame-rate counter. Raising the CPU clock
@@ -485,7 +529,7 @@ cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMA
 cmake --build build-switch -j
 ```
 
-The result is `build-switch/NFSMostWanted2012-0.3.2.nro`. [docs/BUILDING.md](docs/BUILDING.md) has
+The result is `build-switch/NFSMostWanted2012-0.4.0.nro`. [docs/BUILDING.md](docs/BUILDING.md) has
 the details, the Linux test build used for development, and how a release is made.
 
 ## Support

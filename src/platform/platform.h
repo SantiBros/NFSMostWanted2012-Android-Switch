@@ -132,6 +132,24 @@ AudioStats audio_stats();
 // Memory the process uses, and (Switch) how much it may use, in bytes. False
 // when not known.
 bool memory_usage(u64& used, u64& total);
+// The port's own heap (Switch): newlib's malloc for small blocks at the bottom,
+// the region for blocks of 1 MiB and more (the GPU's textures among them) at
+// the top (platform/switch_heap.cpp, issue #1). valid is false elsewhere.
+struct HostHeapStats {
+    bool valid = false;
+    u64 total = 0;            // the whole heap
+    u64 small_top = 0;        // how far newlib's heap reaches from the bottom
+    u64 small_in_use = 0;     // newlib: bytes in blocks
+    u64 small_free = 0;       // newlib: free bytes below its top
+    u64 between = 0;          // untouched space between newlib's top and the region
+    u64 big_region = 0;       // the region, from its lowest block to the top of the heap
+    u64 big_in_use = 0;       // bytes in big blocks
+    u64 big_largest_gap = 0;  // largest free gap inside the region
+    u64 last_failed = 0;      // size of the last big request that fitted nowhere (0: none)
+    u32 big_blocks = 0, big_failures = 0, newlib_fallbacks = 0;
+};
+void host_heap_init();  // Switch: start placing big blocks in the region (early in main)
+HostHeapStats host_heap_stats();
 // Battery and temperatures for the debug menu's information page (Switch;
 // false elsewhere or when the system services are not available). Each call
 // asks the system: call it at most a few times per second.

@@ -12,6 +12,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 #include "core/common.h"
 #include "core/cpu.h"
@@ -32,6 +33,64 @@ uint64_t now_ns() {
         .count();
 }
 
+// The cached blocks' memory: one allocation, made at the first read, cut into
+// slots that are handed out and taken back as blocks come and go. Allocating
+// each 128 KiB block on its own put up to a thousand of them, kept for minutes,
+// wherever the heap had a gap at the time: on the Switch, in the space just
+// freed by the map's 58-64 MiB textures while the next event loads, which is
+// what stopped the map's textures from fitting again after a few events,
+// docked (issue #1). 16 slots beyond the cache's size cover blocks a reader
+// still holds after they were evicted; when all are taken, a block is
+// allocated on its own as before.
+class SlotPool {
+public:
+    std::shared_ptr<uint8_t[]> get(uint32_t len) {
+        {
+            std::lock_guard lk(mu_);
+            if (!tried_) {
+                tried_ = true;
+                // NFSMW_OBB_NO_POOL=1 (comparisons): every block on its own, as up to 0.3.2.
+                static const bool off = std::getenv("NFSMW_OBB_NO_POOL") != nullptr;
+                base_ = off ? nullptr : static_cast<uint8_t*>(std::malloc(kSlots * kBlock));
+                if (base_) {
+                    free_.reserve(kSlots);
+                    for (size_t i = kSlots; i-- > 0;) free_.push_back(base_ + i * kBlock);
+                } else if (!off) {
+                    LOGW("OBB cache: no room for its %llu MiB of memory in one piece; blocks are allocated one by one",
+                         (unsigned long long)(kSlots * kBlock >> 20));
+                }
+            }
+            if (len <= kBlock && !free_.empty()) {
+                uint8_t* p = free_.back();
+                free_.pop_back();
+                return std::shared_ptr<uint8_t[]>(p, [](uint8_t* q) { pool().release(q); });
+            }
+            overflow_++;
+        }
+        return std::shared_ptr<uint8_t[]>(new (std::nothrow) uint8_t[len]);
+    }
+    uint64_t overflow() {
+        std::lock_guard lk(mu_);
+        return overflow_;
+    }
+    static SlotPool& pool() {
+        static SlotPool* p = new SlotPool;  // never destroyed: blocks may outlive everything else
+        return *p;
+    }
+
+private:
+    static constexpr size_t kSlots = kCapacity / kBlock + 16;
+    void release(uint8_t* p) {
+        std::lock_guard lk(mu_);
+        free_.push_back(p);
+    }
+    std::mutex mu_;
+    bool tried_ = false;
+    uint8_t* base_ = nullptr;
+    std::vector<uint8_t*> free_;
+    uint64_t overflow_ = 0;
+};
+
 struct Backing;
 void queue_read_ahead(Backing* b, uint64_t idx);
 
@@ -41,9 +100,56 @@ struct Backing {
     FILE* file = nullptr;  // only used under io_mutex
     uint64_t size = 0;       // as the game sees it: real_size + tail
     uint64_t real_size = 0;  // on the card
-    std::string tail;        // bytes after the real file (see set_tail)
+    // The pieces after the real file (see set_tail), each with where it starts
+    // in the file as the game sees it, and for a piece from another file its
+    // FILE* (opened when first read, only used under io_mutex).
+    struct Piece {
+        TailPiece p;
+        uint64_t at = 0;
+        FILE* f = nullptr;
+        bool failed = false;
+    };
+    std::vector<Piece> tail;
     uint64_t blocks_total = 0;
     std::mutex io_mutex;
+
+    // Copy [from, from + n) of the tail (offsets as the game sees the file)
+    // into dst; false if a piece could not be read. Under io_mutex.
+    bool read_tail(uint64_t from, uint8_t* dst, uint64_t n) {
+        auto it = std::upper_bound(tail.begin(), tail.end(), from,
+                                   [](uint64_t v, const Piece& p) { return v < p.at; });
+        if (it == tail.begin()) return false;
+        --it;
+        while (n > 0 && it != tail.end()) {
+            const uint64_t in = from - it->at, len = it->p.length();
+            if (in >= len) {
+                ++it;
+                continue;
+            }
+            const uint64_t take = std::min(n, len - in);
+            if (it->p.file.empty()) {
+                std::memcpy(dst, it->p.bytes.data() + in, (size_t)take);
+            } else {
+                if (!it->f && !it->failed) {
+                    it->f = std::fopen(it->p.file.c_str(), "rb");
+                    if (it->f) setvbuf(it->f, nullptr, _IONBF, 0);
+                    else {
+                        it->failed = true;
+                        LOGW("OBB cache: %s can no longer be read", it->p.file.c_str());
+                    }
+                }
+                size_t got = 0;
+                if (it->f && fseeko(it->f, (off_t)(it->p.offset + in), SEEK_SET) == 0)
+                    got = std::fread(dst, 1, (size_t)take, it->f);
+                // A file shortened since the start: the game gets zeros
+                // rather than an error in the middle of a song.
+                if (got < take) std::memset(dst + got, 0, (size_t)(take - got));
+            }
+            dst += take, from += take, n -= take;
+            ++it;
+        }
+        return n == 0;
+    }
 
     struct Block {
         std::shared_ptr<uint8_t[]> data;
@@ -105,7 +211,7 @@ struct Backing {
             lk.unlock();
             const uint64_t start = idx * kBlock;
             const uint32_t want = (uint32_t)std::min<uint64_t>(kBlock, size - start);
-            std::shared_ptr<uint8_t[]> data(new (std::nothrow) uint8_t[want]);
+            std::shared_ptr<uint8_t[]> data = SlotPool::pool().get(want);
             size_t got = 0;
             const uint64_t t0 = now_ns();
             // The part on the card, then the part from the tail.
@@ -115,8 +221,8 @@ struct Backing {
                 if (fseeko(file, (off_t)start, SEEK_SET) == 0) got = std::fread(data.get(), 1, from_file, file);
             }
             if (data && got == from_file && want > from_file) {
-                std::memcpy(data.get() + from_file, tail.data() + (start + from_file - real_size), want - from_file);
-                got = want;
+                std::lock_guard io(io_mutex);
+                if (read_tail(start + from_file, data.get() + from_file, want - from_file)) got = want;
             }
             const uint64_t t1 = now_ns();
             lk.lock();
@@ -163,7 +269,13 @@ struct Backing {
 
 std::mutex g_mutex;
 std::unordered_map<std::string, std::unique_ptr<Backing>> g_backings;
-std::unordered_map<std::string, std::shared_future<std::string>> g_tails;  // guarded by g_mutex
+std::unordered_map<std::string, std::shared_future<Tail>> g_tails;  // guarded by g_mutex
+
+uint64_t tail_length(const Tail& t) {
+    uint64_t n = 0;
+    for (const TailPiece& p : t) n += p.length();
+    return n;
+}
 
 // The read-ahead thread and its queue (blocks are read in the order asked).
 std::mutex g_ahead_mutex;
@@ -279,8 +391,14 @@ FILE* open(const std::string& host_path) {
             nb->path = host_path;
             nb->file = f;
             nb->real_size = (uint64_t)ftello(f);
-            if (auto t = g_tails.find(host_path); t != g_tails.end()) nb->tail = t->second.get();
-            nb->size = nb->real_size + nb->tail.size();
+            uint64_t at = nb->real_size;
+            if (auto t = g_tails.find(host_path); t != g_tails.end())
+                for (const TailPiece& p : t->second.get()) {
+                    if (!p.length()) continue;
+                    nb->tail.push_back({p, at});
+                    at += p.length();
+                }
+            nb->size = at;
             nb->blocks_total = (nb->size + kBlock - 1) / kBlock;
             slot = std::move(nb);
             LOGI("OBB cache: %s (%llu MiB) is read through a %llu MiB memory cache", host_path.c_str(),
@@ -309,15 +427,15 @@ FILE* open(const std::string& host_path) {
     return f;
 }
 
-void set_tail(const std::string& host_path, std::function<std::string()> build) {
-    std::packaged_task<std::string()> task(std::move(build));
-    std::shared_future<std::string> fut = task.get_future().share();
+void set_tail(const std::string& host_path, std::function<Tail()> build) {
+    std::packaged_task<Tail()> task(std::move(build));
+    std::shared_future<Tail> fut = task.get_future().share();
     {
         std::lock_guard lk(g_mutex);
         g_tails[host_path] = fut;
     }
     platform::detach_thread(platform::spawn_thread(
-        [t = std::make_shared<std::packaged_task<std::string()>>(std::move(task))] {
+        [t = std::make_shared<std::packaged_task<Tail()>>(std::move(task))] {
             platform::set_thread_name("obb-patch");
             (*t)();
         },
@@ -325,14 +443,14 @@ void set_tail(const std::string& host_path, std::function<std::string()> build) 
 }
 
 uint64_t tail_size(const std::string& host_path) {
-    std::shared_future<std::string> fut;
+    std::shared_future<Tail> fut;
     {
         std::lock_guard lk(g_mutex);
         auto t = g_tails.find(host_path);
         if (t == g_tails.end()) return 0;
         fut = t->second;
     }
-    return fut.get().size();
+    return tail_length(fut.get());
 }
 
 Stats stats() {

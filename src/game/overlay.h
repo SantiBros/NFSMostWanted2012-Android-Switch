@@ -2,6 +2,7 @@
 // controller highlight and short text notices.
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace game::overlay {
@@ -49,7 +50,20 @@ void glow(float x0, float y0, float x1, float y1, float w, Color c);
 void clip(float x0, float y0, float x1, float y1);
 void clip_off();
 // Text in the game's font; y is the baseline, px the font size in pixels.
+// UTF-8 (0.4.0: accented letters of the Spanish texts).
 void text(float x, float y, float px, const std::string& s, Color c, Align align = Align::Left);
 float text_width(const std::string& s, float px);
+
+// Pictures (0.4.0: the achievements' icons, the save states' pictures). An
+// RGBA image (red in the low byte) is registered under a name from any
+// thread, and copied to the GPU the first time it is drawn; registering the
+// name again replaces it.
+void set_image(const std::string& name, int w, int h, const uint32_t* rgba);
+bool has_image(const std::string& name);
+void remove_image(const std::string& name);
+// Draws it into a rectangle: `alpha` its opacity, `grey` 0..1 how much of its
+// colour is taken away, `smooth` filtered (photos) or sharp (pixel art).
+void image(float x0, float y0, float x1, float y1, const std::string& name, float alpha = 1, float grey = 0,
+           bool smooth = false);
 
 }  // namespace game::overlay

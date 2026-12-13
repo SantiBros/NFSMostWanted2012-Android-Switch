@@ -2,6 +2,64 @@
 
 All notable changes to the port. The release zip's `README.txt` carries the same list.
 
+## [0.4.0]
+
+### Added
+- **Achievements.** 37 achievements of the port's own (names, conditions and pixel-art icons
+  made for it), from the opening race to ten hours behind the wheel: gold medals, the Most
+  Wanted list, drift and jump distances, police takedowns, billboards, cars owned, paint and
+  mods, crashes, nitrous, tilt steering, save states and your own songs. They live in the game's own menu: in
+  **Options, MORE GAMES is now ACHIEVEMENTS** (EA's More Games page is gone anyway). The page
+  shows how many are unlocked, each one with its icon (grey while locked), what it asks for,
+  a progress bar or the date it was unlocked, and filters for all, unlocked and locked
+  (L/R or a tap). A notice with the icon drops in at the top of the screen when one unlocks
+  (`achievement_notices=on|off`, debug menu CONTROLS & SOUND). Progress already made in your
+  save counts at the first start. Kept in `achievements.txt` beside the `.nro`.
+- **Save states.** Save a race at any moment and load it again, without checkpoints: in the
+  **pause menu, HELP is now SAVE STATES** (the help pages are still in Options). Six slots, each
+  with a picture of the moment, the event's name, the race clock and the date. A loads, X saves,
+  Y deletes (press it twice), B goes back; touch works too. A state belongs to its event: one
+  saved in another event is marked and can't be loaded there. Loading puts back every racer's
+  car (position, speed, spin, wheels, loose parts), your nitro and the race clock; police and
+  traffic carry on from where they are.
+  Kept in `states/slot1.state` ... `slot6.state` and kept between sessions. The game's own save
+  (career, cars, money) is never touched: a state only rewinds the race in progress.
+- **Your own songs (MP3 and FLAC).** Put them in the `music` folder beside the `.nro` (subfolders
+  too). At the start the port finds them, reads their artist and title (ID3 or FLAC tags, else
+  "Artist - Title" from the file name) and adds them to the game's race playlist: they play in
+  races and show in the pause menu's song box like the game's own tracks. `custom_music=mix`
+  (with the game's songs, the default), `only` or `off` (debug menu CONTROLS & SOUND, next start).
+  Files that aren't really MP3 or FLAC, are cut short or damaged, or use what the console's
+  decoder can't play are skipped, each with the reason in `log.txt`, and never stop the game.
+  No conversion, no tools: the files are read from the card as they are.
+
+### Fixed
+- **Docked, the map stopped loading its pictures after a few events, then entering an event
+  crashed** ([issue #1](../../issues/1)): this time the actual cause. On the Switch the GPU's
+  memory comes from the port's own heap (Mesa's driver takes every texture with `memalign`),
+  and that heap (newlib's malloc) has no `mmap`: big blocks share it with small ones. Docked,
+  the map's two pictures are 58 and 64 MiB, made on every visit to the map and freed when an
+  event starts; while the event loads, small long-lived blocks (cached game data, the JIT's
+  and the driver's data) settle in the space they left. Back on the map a 64 MiB texture no
+  longer fits there and takes new memory, every round, until no gap is big enough: the texture
+  can't be made and the map is drawn black with only the names on it. Handheld the same
+  pictures are 16 MiB and the whole game needs less, so it keeps going far longer. Rebuilt on the
+  PC by replaying a 1080p session's every allocation through newlib's own malloc on a heap of
+  the Switch's size: the free space shrank with every round (939 → 382 MiB in six) and,
+  depending on the heap's size, the first texture failed after two to six rounds. Now blocks of
+  1 MiB and more (textures, upload buffers, the guest space, the JIT's code) have their own
+  region at the top of the heap, as Android and PCs give them their own memory mappings, and the
+  cache of game data keeps its blocks in one allocation. The same replay: the free space stays
+  at 643 MiB round after round, and the session runs on a heap 200 MiB smaller than 0.3.2 needed.
+  0.3.2's change (big blocks of the game's own heap) is kept, but was not the cause.
+
+### Changed
+- `log.txt`: the `perf:` lines show the port's own heap (`host heap ...: small blocks ...,
+  big blocks ... in ..., largest gap ..., free between ...`) and end with `OUT OF MEMORY` if it
+  ever runs out; a big texture that can't be made logs `GL: out of memory making a WxH texture`.
+- `settings.ini`: `custom_music` and `achievement_notices` (an older file gets them at the next
+  start, keeping your values).
+
 ## [0.3.2]
 
 ### Added

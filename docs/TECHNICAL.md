@@ -313,6 +313,188 @@ and free. If the map still stops loading, those lines say whether the game's hea
 how), or whether the cause lies elsewhere (the `memory X of Y MiB` figure covers the console's
 memory as a whole, `GL textures` the game's textures).
 
+That was not the cause: the report on 0.3.2 still had the black map. The next section has the
+real one.
+
+## The port's own heap: where the GPU's memory comes from (0.4.0)
+
+[Issue #1](../../../issues/1), the actual cause. The guest heap above is only the game's memory.
+The port's own memory (the guest space itself, the JIT, the OBB cache, Mesa) comes from newlib's
+`malloc`, and on the Switch that malloc works differently from a PC's or a phone's:
+
+- **libnx gives newlib one fixed heap and no `mmap`.** newlib's malloc (dlmalloc 2.6) grows
+  upwards through it (`sbrk`, up to `fake_heap_end`) and has nowhere else to put a big block.
+  glibc and Android's bionic give blocks of 128 KiB and more their own memory mapping instead.
+- **The GPU's memory is that same heap.** Mesa's nouveau driver allocates every buffer object
+  (texture, render target, upload buffer) in libdrm_nouveau's `nouveau_bo_new`, which is
+  `memalign(0x1000, size)` followed by `nvMapCreate` on that memory. On a phone or a PC the
+  kernel driver owns that memory and the game's process never sees it.
+- **Docked, the map's pictures are huge.** At 1920x1080 the game uses its `published.4x` packs:
+  the map screen's two atlases are 58.0 and 63.9 MiB (RGBA, no mipmaps), made each time the map
+  is shown and deleted when an event starts. Each upload also takes an upload buffer of the same
+  size until the frame is done, so about 250 MiB goes through the heap in big pieces for every
+  visit to the map. Handheld, the same atlases are 16 MiB or smaller.
+- **Small blocks settle in the gaps.** When the map's textures are freed, the next event starts
+  loading: the OBB cache reads up to a thousand 128 KiB blocks and keeps them for minutes, the
+  JIT and the driver make their long-lived data, and dlmalloc hands all of it out from the free
+  memory it has, the space just left by the textures included. Back on the map, a 64 MiB texture
+  no longer fits in that space and newlib takes fresh memory from the top of its heap. Every
+  round does that again, so the heap's free space keeps breaking up while the memory in use stays
+  the same.
+- **When no gap of 64 MiB is left**, `nouveau_bo_new` fails, the texture has no storage, and the
+  map is drawn without its pictures: black, with only the event names (small textures of their
+  own) on top. That is the report's screenshot. Starting an event then needs the menu pack's
+  textures as well.
+
+**Measured, not guessed.** The PC can't run the Switch's Mesa, so `tools/alloctrace/` rebuilds the
+Switch's heap from a PC session instead: an `LD_PRELOAD` library records every `malloc`/`free`
+the port's own code makes, in order (leaving out the PC's GL driver), and the port writes the GL
+calls that make nouveau allocate (texture images and uploads, renderbuffers, buffers;
+`NFSMW_GPU_MODEL=1`, PC builds only) into the same trace. `tools/alloctrace/replay2.cpp` then
+plays the trace back through **newlib's own malloc** (the devkitPro newlib source, compiled for
+the PC) on a heap of the Switch's size, with what the Switch build has and the PC trace doesn't
+(the 1.25 GiB guest space, the JIT's code memory, the window's buffers) allocated at the start.
+
+The session: 1920x1080, six rounds of map → event → map in about ten minutes, replayed on a heap
+of 3100 MiB. Each row is the moment the map's 63.9 MiB atlas is made:
+
+| | largest free block | top of newlib's heap |
+| --- | --- | --- |
+| 0.3.2, first map | 939 MiB | 2161 MiB |
+| 0.3.2, after 1 round | 678 MiB | 2422 MiB |
+| 0.3.2, after 2 rounds | 616 MiB | 2484 MiB |
+| 0.3.2, after 6 rounds | 382 MiB | 2718 MiB |
+| 0.4.0, first map | 853 MiB | 51 MiB (region: 2196 MiB) |
+| 0.4.0, after 1 round | 643 MiB | 113 MiB (region: 2344 MiB) |
+| 0.4.0, after 6 rounds | 643 MiB | 113 MiB (region: 2344 MiB) |
+
+With 0.3.2 the memory in use stays the same (about 2250 MiB) but the free space breaks up a
+little more every round, until a 64 MiB upload no longer fits. These are quick rounds: a full
+event (results, rewards, the garage) loads more. On a smaller heap the first failure comes sooner:
+
+| heap | 1920x1080 (docked), 0.3.2 | 1280x720 (handheld), 0.3.2 | 0.4.0 |
+| --- | --- | --- | --- |
+| 2400 MiB | | fails in round 2 | handheld: no failure |
+| 2500 MiB | | fails in round 6 | |
+| 2600 MiB | fails in round 2 | no failure | docked: no failure |
+| 2700 MiB | fails in round 4 | no failure | |
+| 2800 MiB | fails in round 6 | no failure | |
+
+Handheld loses free space too, but it needs less memory and its biggest blocks are 16 MiB, so it
+keeps going on heaps where docked fails within a few events: the report's "a long session
+undocked never had it". 0.4.0 needs about 80 MiB above what is in use, round after round. The
+console's real figures differ (Mesa's own data, full events), which is what the new `log.txt`
+line below shows.
+
+**The fix** (`src/platform/switch_heap.cpp`, `src/core/big_heap.h`):
+
+- Every `malloc`, `free`, `calloc`, `realloc`, `memalign`, `aligned_alloc`, `posix_memalign` and
+  `malloc_usable_size` in the program is wrapped at link time (`-Wl,--wrap=...`), so the port,
+  Dynarmic, the C++ library's `operator new`, Mesa, libdrm_nouveau and libnx (the JIT's code
+  memory) all go through it.
+- Blocks of 1 MiB and more go to a region of their own at the top of the heap. It owns the memory
+  above newlib's limit and moves `fake_heap_end` down when it needs more room (only down to where
+  newlib's heap already reaches) and back up when its lowest block is freed. A block goes to the
+  smallest gap that holds it (the highest on a tie), at the top end of it. Small blocks never land
+  between big ones, so the space the map's textures leave is still there, in one piece, when the
+  map comes back: in the replay the region stops growing after the first round. Everything else
+  goes to newlib as before.
+- The OBB cache keeps its blocks in one 130 MiB allocation made at the first read (1024 slots of
+  128 KiB plus 16 for blocks a reader still holds), instead of a thousand separate allocations
+  that came and went during every load (`NFSMW_OBB_NO_POOL=1` restores the old way).
+- If a big block fits nowhere in the region, newlib gets one more try before the allocation
+  fails.
+
+`log.txt` now shows the port's heap in every `perf:` line: `host heap 2950 MiB: small blocks 85
+MiB in 120, big blocks 2290 MiB (41) in 2340, largest gap 64, free between 490`. The first part is
+newlib (in use, and how far its heap reaches), then the region (in use, how many blocks, its
+size, its largest free gap), then the untouched space between the two. If the heap does run out,
+the line ends with `OUT OF MEMORY (last failed: 63.9 MiB)`, and a big texture that couldn't be
+made logs `GL: out of memory making a 4096x4096 texture`.
+
+Checked on the PC: `tools/tests/big_heap_test.cpp` (the region's bookkeeping, 200,000 random steps
+with newlib's limit moving underneath), and a four-thread stress test of `switch_heap.cpp` on
+newlib's malloc (`tools/alloctrace/heaptest/`, also under ThreadSanitizer). On the console:
+handheld only (the developer's Switch Lite has no dock). Docked needs a report.
+
+## Achievements (0.4.0)
+
+`src/game/achievements.cpp`, the page in `src/game/port_menu.cpp`. 37 achievements with names,
+conditions and icons of the port's own; the icons are 16x16 pixel art drawn in
+`tools/art/achievement_icons.py` (it writes `src/game/achievement_icons.h`; `sheet OUT.png 8`
+draws them all on one picture).
+
+- **Where the numbers come from.** Most conditions are the game's own career statistics: a hash
+  map in the game's metrics object (enum index → value: drift metres, jump metres, golds per event
+  type, takedowns, billboards, cars owned...). The port hooks the two functions that change it
+  (Add `0x228764`, Set `0x228da0`) to find the object, then reads the values. A statistic the game
+  hasn't made yet counts as 0. The rest are counted by the port: crashes and nitrous (the same
+  events as the vibration), time played, save states loaded, your own songs heard, golds with tilt
+  steering.
+- **Checked once a second**; an achievement unlocks when its value reaches the target, at most
+  once. Progress already in the save unlocks at the first check of the first start, with one
+  combined notice. `achievements.txt` beside the `.nro` keeps `id = unlocked <time>` lines and the
+  port's own counters, written when something unlocks and every minute.
+- **In the game's menu.** Options' MORE GAMES button opened EA's store page (Nimble's
+  `ShowMoreGames`, `0x7be83c`): the port hooks it to open its page instead and renames the button
+  in the game's string table (`OPTIONS_BUTTON_MOREGAMES`, `UI_MORE_GAMES`) in all 11 languages; a
+  layout edit moves the EA logo off it. The page is drawn with the overlay renderer in the game's
+  style: a count and a bar, filters (all, unlocked, locked: L/R or a tap), two columns of cards
+  with the icon (grey while locked), the condition and a progress bar or the date. While it is
+  open the game gets no input. Notices: a plate with the icon drops in at the top centre for
+  4.5 s (`achievement_notices`).
+
+## Save states (0.4.0)
+
+`src/game/states.cpp`, the page in `src/game/port_menu.cpp`, as in the Spider-Man 2 port: six
+slots, `states/slot1.state` ... `slot6.state`, never in or over the game's own save.
+
+- **What a state is: the race, not the console.** The port can't save the whole emulated machine
+  (the game's threads, the GPU, files), so it keeps what makes the race what it is, found by
+  following the game's objects from the race state (`InRaceState`, vtable `0xAA81E0`) and checked
+  by their vtables: for every racer's car its Bullet rigid body (transform, interpolation
+  transform, velocities, inverse inertia, forces), its motion state and transform component, the
+  car's simulation fields and each wheel's spin, each wheel's ground cache, and the bodies of its
+  loose parts; then the player's nitro, the race clock and the race's distances, and a 256x144
+  picture taken when the game was paused. Police and traffic stay as they are.
+- **The wheels' ground cache** was what made a loaded car jump into the air: each wheel keeps the
+  ground under it (the ray, the hit point, the road's plane and triangle, in world space) and
+  only looks again when the car moves on. Kept from where the car was before loading, it put the
+  road metres away and the suspension threw the car up. It is saved and put back with the car.
+- **Which event.** A state records the event (type, track and the game's name key) and the
+  player's car index, and loads only in the same event (the page marks the others); every value
+  is checked to be a real number before anything is written into the game.
+- **In the game's menu.** The pause menu's HELP button becomes SAVE STATES (`PAUSE_BUTTON_HELP`
+  in the string table, a floppy sign drawn over the "?"): the port catches the menu's "HELP"
+  output in the game's flow controller (`0x1581a0`) and opens its page instead. The help pages
+  are still in Options. A loads, X saves, Y deletes (twice), B goes back; a load closes the page
+  and leaves the race paused.
+
+## Your own songs (0.4.0)
+
+`src/game/custom_music.cpp`, `src/game/obb_patch.cpp`.
+
+- **Found at the start** in the `music` folder beside the `.nro` (and its subfolders, four
+  levels deep; at most 500 songs). Each file is checked before the game sees it: MP3 (ID3 skipped,
+  then a chain of valid frames, with a limit on damaged ones) or FLAC (`fLaC`, STREAMINFO, 8/16/24
+  bits, one or two channels, the first frame's CRC-8, and the last frame's sample number against
+  the length, which catches a file cut short). Anything else (WAV, Ogg or M4A renamed, empty,
+  damaged) is left out with the reason in `log.txt`. Artist and title come from ID3v2 (TPE1,
+  TIT2), ID3v1 or FLAC's Vorbis comments, else from an "Artist - Title" file name. What a start
+  found is kept in `cache/custom_music.txt` by size, time and CRC-32, so later starts only check
+  new or changed files.
+- **Into the game's playlist.** The race playlist lives in the OBB (`playlists.sb`, an EA SBIN
+  file: the InRace playlist's `Tracks` array of `{filePath, artist, title}`). The port appends
+  the songs' entries and a new array, points InRace at it (`custom_music=only` leaves only the
+  songs) and serves the files through the OBB's appended tail: each song is a stored zip entry
+  whose data is read straight from the SD card. They are all named
+  `published/sounds/music/custom/NNN.mp3`, FLAC too: the game's file system only finds names
+  ending in `.mp3`, and FMOD (in the game) tells the format by the data.
+- **Playing** is the game's own: its music player picks the songs like its own tracks, shows
+  them in the pause menu's song box, and FMOD decodes MP3 and FLAC. The port only logs
+  `music: <path>` for each song started and, should FMOD refuse a file anyway, `music: FMOD could
+  not open ...` (the game then moves on to the next track).
+
 ## Java objects: freeing what the game no longer uses (0.3.2)
 
 There is no Java VM in the port: the game's JNI calls reach a small table of fake classes

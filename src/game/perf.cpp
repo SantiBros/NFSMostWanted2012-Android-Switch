@@ -132,10 +132,33 @@ void log_summary() {
     char textures[64];
     std::snprintf(textures, sizeof textures, "GL textures %llu (%.0f MiB)", (unsigned long long)tex_count,
                   tex_bytes / 1048576.0);
+    // The port's own heap (Switch): newlib's small blocks from the bottom, the
+    // big ones (the GPU's textures among them) in their region at the top, and
+    // the untouched space between them (issue #1).
+    std::string host_heap;
+    if (const platform::HostHeapStats hh = platform::host_heap_stats(); hh.valid) {
+        char b[256];
+        std::snprintf(b, sizeof b,
+                      "host heap %.0f MiB: small blocks %.0f MiB in %.0f, big blocks %.0f MiB (%u) in %.0f, "
+                      "largest gap %.0f, free between %.0f",
+                      hh.total / 1048576.0, hh.small_in_use / 1048576.0, hh.small_top / 1048576.0,
+                      hh.big_in_use / 1048576.0, hh.big_blocks, hh.big_region / 1048576.0,
+                      hh.big_largest_gap / 1048576.0, hh.between / 1048576.0);
+        host_heap = b;
+        if (hh.newlib_fallbacks || hh.last_failed) {
+            std::snprintf(b, sizeof b, ", %u big blocks outside the region%s", hh.newlib_fallbacks,
+                          hh.last_failed ? ", OUT OF MEMORY" : "");
+            host_heap += b;
+            if (hh.last_failed) {
+                std::snprintf(b, sizeof b, " (last failed: %.1f MiB)", hh.last_failed / 1048576.0);
+                host_heap += b;
+            }
+        }
+    }
     // Threads not yet released (the Switch allows an application 96).
     const std::string threads = "threads " + std::to_string(platform::live_threads());
     std::string extra;
-    for (const std::string& part : {std::string(jit), jit_cache::summary(), hle::filecache::summary(), audio::summary(), std::string(memory), std::string(heap), std::string(textures), threads})
+    for (const std::string& part : {std::string(jit), jit_cache::summary(), hle::filecache::summary(), audio::summary(), std::string(memory), host_heap, std::string(heap), std::string(textures), threads})
         if (!part.empty()) extra += " | " + part;
     LOGI("perf: %.1f fps (frame %.1f ms, slowest %.0f ms, %d hitches) | game %.1f ms/frame | GL thread %.0f%% busy, "
          "waited %.1f ms/frame, swap %.1f ms/frame | %.0f GL calls | %s %dx%d, detail %s, limit %s, vsync %s | %s | %s%s",

@@ -92,6 +92,17 @@ puts the game's icon and title into that `.nro` instead of the running one, and
 `libapp.so` functions (each must start with `push {...}` / `add fp, sp, #n`), with
 `NFSMW_PROBE_ONCE=1` (each function and `r0` once) and `NFSMW_PROBE_DUMP=<words>` (the first words
 at `r0`).
+0.4.0: `NFSMW_FLOW_LOG=1` logs the game's menu flow (each node and output: how the pause menu's
+SAVE STATES button is found); `NFSMW_STATE_PARTS=<mask>` loads only some parts of a save state
+(1 bodies, 2 transforms, 4 inertia, 8 car and wheel fields, 16 motion states, 32 loose parts,
+64 the other racers, 128 race clock and nitro, 256 the wheels' ground caches; 511, all, is the
+default); the desktop's `cmd state_save N`, `cmd state_load N` and `cmd memdump` (all guest
+memory into the root folder) help with the race's objects. `NFSMW_TEX_LOG=1` logs every texture
+of 4 MiB and more (made, deleted); `NFSMW_OBB_NO_POOL=1` gives each OBB cache block its own
+allocation, as up to 0.3.2; `NFSMW_GPU_MODEL=1` with `tools/alloctrace/` records a session's
+allocations for a replay of the Switch's heap (see its README and TECHNICAL.md, The port's own
+heap). `tools/tests/big_heap_test.cpp` tests the Switch's region for big blocks (see the top of
+the file for the command).
 `-DNFSMW_SWITCH_TEST=ON` builds with the Switch memory/JIT model. The ARM64 cross build
 (`cmake/aarch64-linux.cmake`, `-DNFSMW_NO_GL=ON`) runs under `qemu-aarch64`.
 

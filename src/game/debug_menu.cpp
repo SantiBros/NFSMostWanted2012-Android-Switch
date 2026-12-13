@@ -9,7 +9,9 @@
 #include <vector>
 
 #include "core/memory.h"
+#include "game/achievements.h"
 #include "game/config.h"
+#include "game/custom_music.h"
 #include "game/motion.h"
 #include "game/overlay.h"
 #include "game/perf.h"
@@ -297,6 +299,23 @@ void controls_items(std::vector<Item>& out) {
                "music) are cut off and crackle; a lower value leaves room for them. Turn the console's volume up "
                "instead.";
     out.push_back(snd);
+
+    Item mus{Kind::Setting, "Your songs"};
+    mus.field_int = &Values::custom_music;
+    mus.choices = {{custom_music::kMix, "With the game's", ""}, {custom_music::kOnly, "Only yours", ""},
+                   {custom_music::kOff, "Off", ""}};
+    mus.help = fmt("MP3 and FLAC files in the music folder beside the .nro play in the races, in the pause menu's "
+                   "song list (%d now). Takes effect at the next start.",
+                   custom_music::added());
+    out.push_back(mus);
+
+    Item ach{Kind::Setting, "Achievement notices"};
+    ach.field_bool = &Values::achievement_notices;
+    ach.choices = {{0, "Off", ""}, {1, "On", ""}};
+    ach.help = fmt("A notice at the top of the screen when one unlocks (%zu of %zu so far). The list: Options > "
+                   "ACHIEVEMENTS.",
+                   achievements::unlocked(), achievements::count());
+    out.push_back(ach);
 }
 
 std::string clock_line() {

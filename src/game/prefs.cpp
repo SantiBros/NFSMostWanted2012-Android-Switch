@@ -89,6 +89,12 @@ int parse_vibration(const char* v) {
     if (!std::strcmp(v, "strong")) return kVibrationStrong;
     return kVibrationNormal;
 }
+const char* music_text(int m) { return m == 0 ? "off" : m == 2 ? "only" : "mix"; }
+int parse_music(const char* v) {
+    if (!std::strcmp(v, "off")) return 0;
+    if (!std::strcmp(v, "only")) return 2;
+    return 1;
+}
 const char* overlay_text(int o) { return o == kOverlayFps ? "fps" : o == kOverlayFull ? "full" : "off"; }
 int parse_overlay(const char* v) {
     if (!std::strcmp(v, "fps")) return kOverlayFps;
@@ -160,6 +166,12 @@ void save() {
                  "# leaves room for them. Turn the console's volume up instead.\n"
                  "sound_volume=%d\n"
                  "\n"
+                 "# Your own songs in the races: MP3 or FLAC files in the music folder beside the\n"
+                 "# .nro. mix (with the game's songs), only (instead of them) or off (next start).\n"
+                 "custom_music=%s\n"
+                 "# A notice at the top of the screen when an achievement unlocks: on or off.\n"
+                 "achievement_notices=%s\n"
+                 "\n"
                  "# Run the game's graphics calls on their own CPU core (next start).\n"
                  "gl_thread=%s\n"
                  "# Remember which parts of the game's code were translated for the Switch's CPU\n"
@@ -173,7 +185,8 @@ void save() {
                  v.fps_limit ? std::to_string(v.fps_limit).c_str() : "off", v.vsync ? "on" : "off", v.scene_scale,
                  quality_text(v.quality), clock_text(v.cpu_khz).c_str(), clock_text(v.gpu_khz).c_str(),
                  clock_text(v.mem_khz).c_str(), v.loading_boost ? "on" : "off", times_text(v.anisotropy).c_str(),
-                 times_text(v.msaa).c_str(), effects_text(v.effects), overlay_text(v.overlay), vibration_text(v.vibration), v.sound_volume, v.gl_thread ? "on" : "off", v.jit_cache ? "on" : "off",
+                 times_text(v.msaa).c_str(), effects_text(v.effects), overlay_text(v.overlay), vibration_text(v.vibration), v.sound_volume,
+                 music_text(v.custom_music), v.achievement_notices ? "on" : "off", v.gl_thread ? "on" : "off", v.jit_cache ? "on" : "off",
                  v.direct_memory ? "on" : "off");
     std::fclose(f);
 }
@@ -187,7 +200,8 @@ void load() {
         g_startup = v;
         return;
     }
-    bool has_perf = false, has_sound = false, has_jit = false, has_boost = false, has_gfx = false, has_032 = false;
+    bool has_perf = false, has_sound = false, has_jit = false, has_boost = false, has_gfx = false, has_032 = false,
+         has_040 = false;
     char line[256];
     while (std::fgets(line, sizeof line, f)) {
         char key[64] = {}, val[64] = {};
@@ -222,6 +236,11 @@ void load() {
             v.sound_volume = std::clamp(std::atoi(val), 50, 100);
             has_sound = true;
         }
+        else if (!std::strcmp(key, "custom_music")) {
+            v.custom_music = parse_music(val);
+            has_040 = true;
+        }
+        else if (!std::strcmp(key, "achievement_notices")) v.achievement_notices = parse_bool(val);
         else if (!std::strcmp(key, "gl_thread")) v.gl_thread = parse_bool(val);
         else if (!std::strcmp(key, "jit_cache")) {
             v.jit_cache = parse_bool(val);
@@ -233,14 +252,14 @@ void load() {
     v.cpu_khz = snap(v.cpu_khz, {1020000, 1224000, 1428000, 1581000, 1785000});
     v.gpu_khz = snap(v.gpu_khz, {307200, 384000, 460800, 614400, 768000});
     v.mem_khz = snap(v.mem_khz, {1331200, 1600000});
-    if (!has_perf || !has_sound || !has_jit || !has_boost || !has_gfx || !has_032) save();  // older file: add the settings it does not have yet
+    if (!has_perf || !has_sound || !has_jit || !has_boost || !has_gfx || !has_032 || !has_040) save();  // older file: add the settings it does not have yet
     g_startup = v;
     LOGI("settings: fps limit %s, vsync %s, 3D resolution %d%%, quality %s, clocks cpu %s gpu %s mem %s, loading boost "
-         "%s, anisotropic filtering %s, anti-aliasing %s, phone effects %s, vibration %s",
+         "%s, anisotropic filtering %s, anti-aliasing %s, phone effects %s, vibration %s, custom music %s",
          v.fps_limit ? std::to_string(v.fps_limit).c_str() : "off", v.vsync ? "on" : "off", v.scene_scale,
          quality_text(v.quality), clock_text(v.cpu_khz).c_str(), clock_text(v.gpu_khz).c_str(),
          clock_text(v.mem_khz).c_str(), v.loading_boost ? "on" : "off", times_text(v.anisotropy).c_str(),
-         times_text(v.msaa).c_str(), effects_text(v.effects), vibration_text(v.vibration));
+         times_text(v.msaa).c_str(), effects_text(v.effects), vibration_text(v.vibration), music_text(v.custom_music));
 }
 
 }  // namespace game::prefs

@@ -13,6 +13,7 @@
 #include "core/elf.h"
 #include "core/memory.h"
 #include "core/thunks.h"
+#include "game/achievements.h"
 #include "game/prefs.h"
 #include "platform/platform.h"
 
@@ -152,6 +153,9 @@ void on_start(u32 self, u32 type, float seconds) {
     const float length = std::max(std::isfinite(l1) ? l1 : 0.f, std::isfinite(l2) ? l2 : 0.f);
     if (g_log)
         LOGI("rumble: camera shake %u start, %.2f s, speeds %.3f %.3f, lengths %.3f %.3f", type, seconds, v1, v2, l1, l2);
+    // 0.4.0: the crashes and the nitro for the achievements.
+    if (type == kCrash && seconds > 0) achievements::add(achievements::kCrashes);
+    if (type == kNitro) achievements::add(achievements::kNitro);
     Shake s;
     s.type = type;
     if (type == kCrash && seconds > 0) {
@@ -287,6 +291,11 @@ void install() {
         }
     }
     LOGI("vibration: %s (crashes and nitro)", prefs::get().vibration == prefs::kVibrationOff ? "off" : "on");
+}
+
+uint32_t player_nitro() {
+    std::lock_guard lk(g_mutex);
+    return g_nitro_comp;
 }
 
 void frame(float dt) {

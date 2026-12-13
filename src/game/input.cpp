@@ -19,6 +19,8 @@
 #include "core/memory.h"
 #include "game/config.h"
 #include "game/debug_menu.h"
+#include "game/port_menu.h"
+#include "game/states.h"
 #include "game/ui_nav.h"
 #include "game/overlay.h"
 #include "game/motion.h"
@@ -503,6 +505,23 @@ void pump() {
         deliver(s);
         return;
     }
+    // The port's pages (0.4.0, game/port_menu.h), opened by the game's own
+    // buttons: while one is open the game gets no input, and buttons still
+    // held when it closes (B) are kept from it until they are released.
+    {
+        const bool page_was_open = game::port_menu::is_open();
+        game::port_menu::update(raw, raw_prev);
+        if (page_was_open || game::port_menu::is_open()) {
+            if (!game::port_menu::is_open()) swallow = raw.buttons;  // just closed
+            if (g_stick_drag.active) {
+                send_touch(3, g_stick_drag.x, g_stick_drag.y);
+                g_stick_drag.active = false;
+            }
+            raw_prev = raw;
+            deliver(platform::InputState{});
+            return;
+        }
+    }
     swallow &= raw.buttons;  // released buttons reach the game again
 
     bool menus = game::ui::active() && !game::ui::is_racing() && !g_nav_disabled;
@@ -559,6 +578,18 @@ void pump() {
         g_stick_drag.active = false;
     }
     if (raw.touch) game::ui::set_highlight_visible(false);  // touch screen in use
+    // Save states (0.4.0): + in a race pauses one frame later, so that the
+    // picture of the race the states keep is taken before the pause menu
+    // covers it.
+    static int plus_late = 0;  // 1: + was held back last frame
+    if (plus_late) {
+        plus_late = 0;
+        s.buttons |= platform::BTN_PLUS;  // now, even if it was let go already
+    } else if (racing && (raw.buttons & platform::BTN_PLUS) && !(raw_prev.buttons & platform::BTN_PLUS)) {
+        game::states::request_picture();
+        s.buttons &= ~platform::BTN_PLUS;
+        plus_late = 1;
+    }
     raw_prev = raw;
     deliver(s);
 }

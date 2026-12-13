@@ -57,6 +57,11 @@ struct Values {
     // the 16-bit limit at loud moments (up to 1.8x full scale in a race) and is
     // cut off; at 70 it hardly ever does.
     int sound_volume = 70;
+    // 0.4.0: the player's songs (game/custom_music.h): 1 = with the game's
+    // (mix), 2 = instead of them (only), 0 = off. Takes effect at start-up.
+    int custom_music = 1;
+    // 0.4.0: a notice when an achievement unlocks (game/achievements.h).
+    bool achievement_notices = true;
     bool gl_thread = true;   // run GL calls on their own thread (takes effect at start-up)
     bool jit_cache = true;   // remember translated code and translate it ahead (core/jit_cache.h; start-up)
     bool direct_memory = true;  // Switch JIT: direct guest memory access (start-up)

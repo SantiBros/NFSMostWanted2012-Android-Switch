@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdio>
 #include <list>
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 
@@ -39,6 +40,7 @@ struct Gl {
     GLFN(GLint, GetUniformLocation, (GLuint, const GLchar*));
     GLFN(void, UseProgram, (GLuint));
     GLFN(void, Uniform1i, (GLint, GLint));
+    GLFN(void, Uniform1f, (GLint, GLfloat));
     GLFN(void, Uniform2f, (GLint, GLfloat, GLfloat));
     GLFN(void, Uniform4f, (GLint, GLfloat, GLfloat, GLfloat, GLfloat));
     GLFN(void, GetIntegerv, (GLenum, GLint*));
@@ -69,8 +71,9 @@ struct Gl {
 } gl;
 #undef GLFN
 
-GLuint g_color_prog = 0, g_text_prog = 0;
+GLuint g_color_prog = 0, g_text_prog = 0, g_image_prog = 0;
 GLint g_cu_size = -1, g_tu_size = -1, g_tu_color = -1, g_tu_tex = -1;
+GLint g_iu_size = -1, g_iu_tex = -1, g_iu_alpha = -1, g_iu_grey = -1;
 bool g_failed = false;
 int g_sw = 0, g_sh = 0;
 
@@ -117,6 +120,7 @@ bool setup() {
     load(gl.GetUniformLocation, "glGetUniformLocation");
     load(gl.UseProgram, "glUseProgram");
     load(gl.Uniform1i, "glUniform1i");
+    load(gl.Uniform1f, "glUniform1f");
     load(gl.Uniform2f, "glUniform2f");
     load(gl.Uniform4f, "glUniform4f");
     load(gl.GetIntegerv, "glGetIntegerv");
@@ -178,8 +182,20 @@ bool setup() {
         "uniform sampler2D u_tex;\n"
         "varying vec2 v_uv;\n"
         "void main() { gl_FragColor = vec4(u_color.rgb, u_color.a * texture2D(u_tex, v_uv).a); }\n";
+    const char* image_fs =
+        "precision mediump float;\n"
+        "uniform sampler2D u_tex;\n"
+        "uniform float u_alpha;\n"
+        "uniform float u_grey;\n"
+        "varying vec2 v_uv;\n"
+        "void main() {\n"
+        "  vec4 c = texture2D(u_tex, v_uv);\n"
+        "  float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));\n"
+        "  gl_FragColor = vec4(mix(c.rgb, vec3(l * 0.55 + 0.08), u_grey), c.a * u_alpha);\n"
+        "}\n";
     g_color_prog = build(color_vs, color_fs);
     g_text_prog = build(vs, text_fs);
+    g_image_prog = build(vs, image_fs);
     if (!g_color_prog || !g_text_prog) {
         LOGW("overlay: shader setup failed; loader overlay disabled");
         g_failed = true;
@@ -190,6 +206,12 @@ bool setup() {
     g_tu_size = gl.GetUniformLocation(g_text_prog, "u_size");
     g_tu_color = gl.GetUniformLocation(g_text_prog, "u_color");
     g_tu_tex = gl.GetUniformLocation(g_text_prog, "u_tex");
+    if (g_image_prog) {
+        g_iu_size = gl.GetUniformLocation(g_image_prog, "u_size");
+        g_iu_tex = gl.GetUniformLocation(g_image_prog, "u_tex");
+        g_iu_alpha = gl.GetUniformLocation(g_image_prog, "u_alpha");
+        g_iu_grey = gl.GetUniformLocation(g_image_prog, "u_grey");
+    }
     return true;
 }
 
@@ -299,6 +321,28 @@ void draw_color_tris(const float* v, size_t vertices) {
 }
 
 // ---- text --------------------------------------------------------------------
+// The code points of a UTF-8 string (a byte that is not valid UTF-8 counts
+// as Latin-1, as the port's texts were before 0.4.0).
+std::vector<int> codepoints(const std::string& s) {
+    std::vector<int> out;
+    for (size_t i = 0; i < s.size();) {
+        const unsigned char c = (unsigned char)s[i];
+        int n = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 0;
+        bool ok = n > 0 && i + n <= s.size();
+        for (int k = 1; ok && k < n; k++) ok = ((unsigned char)s[i + k] & 0xC0) == 0x80;
+        if (!ok || n == 1) {
+            out.push_back(c);
+            i++;
+            continue;
+        }
+        int cp = c & (0x3F >> (n - 1));
+        for (int k = 1; k < n; k++) cp = cp << 6 | ((unsigned char)s[i + k] & 0x3F);
+        out.push_back(cp);
+        i += n;
+    }
+    return out;
+}
+
 struct Font {
     std::vector<unsigned char> data;
     stbtt_fontinfo info{};
@@ -346,18 +390,18 @@ const TextTex* text_texture(const std::string& text, float px) {
     float ascent = asc * scale;
     int h = (int)std::ceil((asc - desc) * scale) + 2;
     float width = 0;
-    for (size_t i = 0; i < text.size(); i++) {
+    const std::vector<int> cps = codepoints(text);
+    for (size_t i = 0; i < cps.size(); i++) {
         int adv, lsb;
-        stbtt_GetCodepointHMetrics(&f.info, (unsigned char)text[i], &adv, &lsb);
+        stbtt_GetCodepointHMetrics(&f.info, cps[i], &adv, &lsb);
         width += adv * scale;
-        if (i + 1 < text.size())
-            width += scale * stbtt_GetCodepointKernAdvance(&f.info, (unsigned char)text[i], (unsigned char)text[i + 1]);
+        if (i + 1 < cps.size()) width += scale * stbtt_GetCodepointKernAdvance(&f.info, cps[i], cps[i + 1]);
     }
     int w = (int)std::ceil(width) + 2;
     std::vector<unsigned char> px_buf((size_t)w * h, 0);
     float pen = 1;
-    for (size_t i = 0; i < text.size(); i++) {
-        int cp = (unsigned char)text[i];
+    for (size_t i = 0; i < cps.size(); i++) {
+        int cp = cps[i];
         int adv, lsb, x0, y0, x1, y1;
         stbtt_GetCodepointHMetrics(&f.info, cp, &adv, &lsb);
         float sx = pen - std::floor(pen);
@@ -376,7 +420,7 @@ const TextTex* text_texture(const std::string& text, float px) {
                 }
         }
         pen += adv * scale;
-        if (i + 1 < text.size()) pen += scale * stbtt_GetCodepointKernAdvance(&f.info, cp, (unsigned char)text[i + 1]);
+        if (i + 1 < cps.size()) pen += scale * stbtt_GetCodepointKernAdvance(&f.info, cp, cps[i + 1]);
     }
     TextTex t;
     t.w = w;
@@ -409,14 +453,45 @@ float measure(const std::string& text, float px) {
     Font& f = font();
     if (!f.ok) return 0;
     float scale = stbtt_ScaleForPixelHeight(&f.info, px), width = 0;
-    for (size_t i = 0; i < text.size(); i++) {
+    const std::vector<int> cps = codepoints(text);
+    for (size_t i = 0; i < cps.size(); i++) {
         int adv, lsb;
-        stbtt_GetCodepointHMetrics(&f.info, (unsigned char)text[i], &adv, &lsb);
+        stbtt_GetCodepointHMetrics(&f.info, cps[i], &adv, &lsb);
         width += adv * scale;
-        if (i + 1 < text.size())
-            width += scale * stbtt_GetCodepointKernAdvance(&f.info, (unsigned char)text[i], (unsigned char)text[i + 1]);
+        if (i + 1 < cps.size()) width += scale * stbtt_GetCodepointKernAdvance(&f.info, cps[i], cps[i + 1]);
     }
     return width;
+}
+
+// ---- images ----------------------------------------------------------------------
+struct Image {
+    int w = 0, h = 0;
+    std::vector<uint32_t> px;
+    GLuint tex = 0;
+    bool dirty = true;
+};
+std::mutex g_image_mutex;
+std::unordered_map<std::string, Image> g_images;  // guarded by g_image_mutex
+std::vector<GLuint> g_dead_textures;              // to delete on the GL thread
+
+// The texture of an image (GL thread), uploaded if new or changed.
+GLuint image_texture(const std::string& name) {
+    std::lock_guard lk(g_image_mutex);
+    for (GLuint t : g_dead_textures) gl.DeleteTextures(1, &t);
+    g_dead_textures.clear();
+    auto it = g_images.find(name);
+    if (it == g_images.end()) return 0;
+    Image& im = it->second;
+    if (im.dirty) {
+        if (!im.tex) gl.GenTextures(1, &im.tex);
+        gl.BindTexture(GL_TEXTURE_2D, im.tex);
+        gl.PixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, im.w, im.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, im.px.data());
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        im.dirty = false;
+    }
+    return im.tex;
 }
 
 // ---- recorded drawing ------------------------------------------------------------
@@ -431,7 +506,9 @@ struct Clip {
     }
 };
 struct Op {
-    enum Kind { Tris, Text } kind;
+    enum Kind { Tris, Text, Picture } kind;
+    float x1 = 0, y1 = 0, grey = 0;  // Picture: the rectangle's other corner, greyness
+    bool smooth = false;
     size_t first = 0, count = 0;  // Tris: vertices in List::verts
     Clip clip;
     // Text
@@ -500,6 +577,23 @@ void render(List* list) {  // on the GL thread
                            std::max(0, px((float)op.clip.y1) - px((float)op.clip.y0)));
             if (op.kind == Op::Tris) {
                 draw_color_tris(list->verts.data() + op.first * kVtx, op.count);
+            } else if (op.kind == Op::Picture) {
+                const GLuint tex = g_image_prog ? image_texture(op.text) : 0;
+                if (!tex) continue;
+                gl.BindTexture(GL_TEXTURE_2D, tex);
+                const GLint filter = op.smooth ? GL_LINEAR : GL_NEAREST;
+                gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+                gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+                gl.UseProgram(g_image_prog);
+                gl.Uniform2f(g_iu_size, (float)g_sw, (float)g_sh);
+                gl.Uniform1i(g_iu_tex, 0);
+                gl.Uniform1f(g_iu_alpha, op.c.a);
+                gl.Uniform1f(g_iu_grey, op.grey);
+                std::vector<float> v;
+                add_quad(v, op.x, op.y, op.x1, op.y1);
+                gl.VertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 16, v.data());
+                gl.VertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 16, v.data() + 2);
+                gl.DrawArrays(GL_TRIANGLES, 0, 6);
             } else {
                 // Rendered at the real screen's size, so text stays sharp
                 // when the picture is scaled.
@@ -605,6 +699,41 @@ void clip_off() {
 }
 
 float text_width(const std::string& text, float px) { return measure(text, px); }
+
+void set_image(const std::string& name, int w, int h, const uint32_t* rgba) {
+    if (w <= 0 || h <= 0 || !rgba) return;
+    std::lock_guard lk(g_image_mutex);
+    Image& im = g_images[name];
+    im.w = w, im.h = h;
+    im.px.assign(rgba, rgba + (size_t)w * h);
+    im.dirty = true;
+}
+
+bool has_image(const std::string& name) {
+    std::lock_guard lk(g_image_mutex);
+    return g_images.count(name) != 0;
+}
+
+void remove_image(const std::string& name) {
+    std::lock_guard lk(g_image_mutex);
+    auto it = g_images.find(name);
+    if (it == g_images.end()) return;
+    if (it->second.tex) g_dead_textures.push_back(it->second.tex);
+    g_images.erase(it);
+}
+
+void image(float x0, float y0, float x1, float y1, const std::string& name, float alpha, float grey, bool smooth) {
+    if (!g_list || x1 <= x0 || y1 <= y0) return;
+    Op op;
+    op.kind = Op::Picture;
+    op.clip = g_list->clip;
+    op.x = x0, op.y = y0, op.x1 = x1, op.y1 = y1;
+    op.c = {1, 1, 1, alpha};
+    op.grey = grey;
+    op.smooth = smooth;
+    op.text = name;
+    g_list->ops.push_back(std::move(op));
+}
 
 void text(float x, float y, float px, const std::string& s, Color c, Align align) {
     if (!g_list || s.empty()) return;

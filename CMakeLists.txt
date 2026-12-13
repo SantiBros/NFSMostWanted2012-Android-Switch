@@ -3,7 +3,7 @@ project(nfsmw_loader CXX C)
 
 # The port's version: shown in the Homebrew Menu / Sphaira, in the .nro and zip
 # file names (NFSMostWanted2012-<version>.nro) and at the top of log.txt.
-set(NFSMW_VERSION "0.3.2")
+set(NFSMW_VERSION "0.4.0")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -85,6 +85,11 @@ set(CORE_SOURCES
   src/game/controller_art.cpp
   src/game/rtti.cpp
   src/game/audio.cpp
+  src/game/custom_music.cpp
+  src/game/lang.cpp
+  src/game/achievements.cpp
+  src/game/port_menu.cpp
+  src/game/states.cpp
   src/platform/thread.cpp
   src/main.cpp
 )
@@ -92,7 +97,13 @@ set(CORE_SOURCES
 if(NINTENDO_SWITCH)
   # ---- Nintendo Switch (devkitPro / libnx) ----------------------------------
   # cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake
-  add_executable(nfsmw ${CORE_SOURCES} src/platform/platform_switch.cpp src/platform/audio_switch.cpp)
+  add_executable(nfsmw ${CORE_SOURCES} src/platform/platform_switch.cpp src/platform/audio_switch.cpp
+                       src/platform/switch_heap.cpp)
+  # Every malloc in the program goes through src/platform/switch_heap.cpp
+  # (blocks of 1 MiB and more in their own region of the heap: issue #1).
+  target_link_options(nfsmw PRIVATE
+    -Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc,--wrap=memalign
+    -Wl,--wrap=aligned_alloc,--wrap=posix_memalign,--wrap=malloc_usable_size)
   target_compile_definitions(nfsmw PRIVATE NFSMW_VERSION="${NFSMW_VERSION}")
   target_include_directories(nfsmw PRIVATE src . external/dynarmic/src)
   target_compile_options(nfsmw PRIVATE -Wall -Wno-unused-function -ffunction-sections)

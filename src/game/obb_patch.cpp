@@ -5,11 +5,15 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 
 #include "core/common.h"
 #include "core/crc32.h"
+#include "game/custom_music.h"
+#include "game/paths.h"
+#include "game/prefs.h"
 #include "game/setup.h"
 #include "hle/file_cache.h"
 
@@ -58,8 +62,48 @@ void replace_all(std::string& s, const std::string& from, const std::string& to)
     for (size_t p = s.find(from); p != std::string::npos; p = s.find(from, p + to.size())) s.replace(p, from.size(), to);
 }
 
+// The Options screen's MORE GAMES button (EA's other games, online) opens the
+// port's achievements instead (0.4.0, game/port_menu.h): its text in each of
+// the game's languages, in capitals as the other Options buttons.
+const char* achievements_text(const std::string& lang, bool caps) {
+    if (lang == "FRE_FR") return caps ? "SUCC\xC3\x88S" : "Succ\xC3\xA8s";
+    if (lang == "GER_DE") return caps ? "ERFOLGE" : "Erfolge";
+    if (lang == "ITA_IT") return caps ? "OBIETTIVI" : "Obiettivi";
+    if (lang == "SPA_ES") return caps ? "LOGROS" : "Logros";
+    if (lang == "POR_BR") return caps ? "CONQUISTAS" : "Conquistas";
+    if (lang == "DUT_NL") return caps ? "PRESTATIES" : "Prestaties";
+    if (lang == "RUS_RU")  // ДОСТИЖЕНИЯ, Достижения
+        return caps ? "\xD0\x94\xD0\x9E\xD0\xA1\xD0\xA2\xD0\x98\xD0\x96\xD0\x95\xD0\x9D\xD0\x98\xD0\xAF"
+                    : "\xD0\x94\xD0\xBE\xD1\x81\xD1\x82\xD0\xB8\xD0\xB6\xD0\xB5\xD0\xBD\xD0\xB8\xD1\x8F";
+    if (lang == "JPN_JP") return "\xE5\xAE\x9F\xE7\xB8\xBE";  // 実績
+    if (lang == "KOR_KR") return "\xEC\x97\x85\xEC\xA0\x81";  // 업적
+    if (lang == "CHS_CN") return "\xE6\x88\x90\xE5\xB0\xB1";  // 成就
+    return caps ? "ACHIEVEMENTS" : "Achievements";
+}
+
+// The pause menu's HELP button opens the port's save states instead (0.4.0;
+// the help pages stay in the Options screen).
+const char* states_text(const std::string& lang) {
+    if (lang == "FRE_FR") return "SAUVEGARDES";
+    if (lang == "GER_DE") return "SPEICHERST\xC3\x84NDE";
+    if (lang == "ITA_IT") return "STATI";
+    if (lang == "SPA_ES") return "ESTADOS";
+    if (lang == "POR_BR") return "ESTADOS";
+    if (lang == "DUT_NL") return "SAVE STATES";
+    if (lang == "RUS_RU") return "\xD0\xA1\xD0\x9E\xD0\xA5\xD0\xA0\xD0\x90\xD0\x9D\xD0\x95\xD0\x9D\xD0\x98\xD0\xAF";  // СОХРАНЕНИЯ
+    if (lang == "JPN_JP") return "\xE3\x82\xBB\xE3\x83\xBC\xE3\x83\x96";  // セーブ
+    if (lang == "KOR_KR") return "\xEC\xA0\x80\xEC\x9E\xA5";  // 저장
+    if (lang == "CHS_CN") return "\xE5\xAD\x98\xE6\xA1\xA3";  // 存档
+    return "SAVE STATES";
+}
+
 // The new text for a string pair, or the old one.
-std::string new_text(const std::string& key, const std::string& value) {
+std::string new_text(const std::string& key, const std::string& value, const std::string& lang) {
+    // The button shows UI_MORE_GAMES in capitals; OPTIONS_BUTTON_MOREGAMES too,
+    // in case another screen shows that one.
+    if (key == "OPTIONS_BUTTON_MOREGAMES") return achievements_text(lang, true);
+    if (key == "UI_MORE_GAMES") return achievements_text(lang, false);
+    if (key == "PAUSE_BUTTON_HELP") return states_text(lang);
     // The button labels of the controls pages.
     if (key == "UI_MOGA_START") return "+";
     if (key == "UI_MOGA_SELECT") return "-";
@@ -118,7 +162,24 @@ std::string join_chunks(const std::string& sbin, const std::vector<Chunk>& chunk
 
 }  // namespace
 
-std::string patch_string_table(const std::string& sbin, int* changed) {
+namespace {
+std::mutex g_texts_mutex;
+std::unordered_map<std::string, std::string> g_texts[2];  // English, Spanish: key -> text
+}  // namespace
+
+std::string game_text(const std::string& key, bool spanish) {
+    std::lock_guard lk(g_texts_mutex);
+    auto& m = g_texts[spanish ? 1 : 0];
+    auto it = m.find(key);
+    if (it != m.end()) return it->second;
+    if (spanish) {
+        auto en = g_texts[0].find(key);
+        if (en != g_texts[0].end()) return en->second;
+    }
+    return {};
+}
+
+std::string patch_string_table(const std::string& sbin, int* changed, const std::string& lang) {
     if (changed) *changed = 0;
     std::vector<Chunk> chunks;
     if (!split_chunks(sbin, chunks)) return sbin;
@@ -155,6 +216,10 @@ std::string patch_string_table(const std::string& sbin, int* changed) {
             text_of.emplace(strs[k], strs[v]);
         }
     }
+    if (lang == "ENG_US" || lang == "SPA_ES") {  // kept for the port's pages (event names)
+        std::lock_guard lk(g_texts_mutex);
+        g_texts[lang == "SPA_ES" ? 1 : 0] = text_of;
+    }
     std::unordered_map<std::string, std::string> swapped;  // key -> the text it shows now
     for (const auto& [k1, k2] : kSwapped)
         if (text_of.count(k1) && text_of.count(k2)) {
@@ -167,7 +232,7 @@ std::string patch_string_table(const std::string& sbin, int* changed) {
     for (const Record& r : records) {
         const std::string& key = strs[r.key];
         const auto sw = swapped.find(key);
-        const std::string text = sw != swapped.end() ? sw->second : new_text(key, strs[r.text]);
+        const std::string text = sw != swapped.end() ? sw->second : new_text(key, strs[r.text], lang);
         if (text == strs[r.text]) continue;
         auto it = added.find(text);
         if (it == added.end()) {
@@ -266,6 +331,9 @@ std::vector<Edit> layout_edits() {
     constexpr u32 kFontBlack8 = 321, kFontBlack12 = 146;  // string ids: mw_black_8 / _12
     move_rect(e, 1855, 6, 18, 39, 28, 19, 18, 52, 28);
     e.push_back({1856, 10, 2, kFontBlack8, kFontBlack12});
+    // 0.4.0: the Options screen's MORE GAMES button is now ACHIEVEMENTS (the
+    // port's page): the EA logo at its right end (btn_more_games) off the page.
+    move_rect(e, 3914, -42, -8, -9, 8, -4042, -8, -4009, 8);
     return e;
 }
 
@@ -308,6 +376,126 @@ std::string patch_layouts(const std::string& sbin, int* changed) {
     return join_chunks(sbin, chunks);
 }
 
+// ---- playlists ------------------------------------------------------------------
+// playlists.sb is a tree of objects in DATA, each found through OHDR (its
+// start in bits, the low 3 bits its kind: 1 a dictionary, 2 an array):
+//   dictionary: u16 count, u16 size in bytes, then per entry u16 key (a string
+//               id), u16 type (0x0D string, 0x0F object), u32 offset of the
+//               value in the object, and the value there (u16 string id or
+//               u32 object index)
+//   array:      u16 type, u16 0, u32 count, the values (u32 object indices)
+// The root's Playlists array holds one dictionary per playlist {name,
+// Tracks}, Tracks an array of track dictionaries {filePath, artist, title}.
+std::string patch_playlists(const std::string& sbin, const std::vector<PlaylistTrack>& tracks, bool only,
+                            int* added) {
+    if (added) *added = 0;
+    if (tracks.empty()) return sbin;
+    std::vector<Chunk> chunks;
+    if (!split_chunks(sbin, chunks)) return sbin;
+    Chunk *ohdr = nullptr, *data = nullptr, *chdr = nullptr, *cdat = nullptr;
+    for (Chunk& c : chunks) {
+        if (c.tag == "OHDR") ohdr = &c;
+        if (c.tag == "DATA") data = &c;
+        if (c.tag == "CHDR") chdr = &c;
+        if (c.tag == "CDAT") cdat = &c;
+    }
+    if (!ohdr || !data || !chdr || !cdat || ohdr->data.size() % 4 || chdr->data.size() % 8) return sbin;
+    const std::string& D = data->data;
+    const u32 objects = (u32)(ohdr->data.size() / 4);
+    std::vector<std::string> strs;
+    for (size_t i = 0; i + 8 <= chdr->data.size(); i += 8) {
+        const u32 off = rd32(chdr->data, i), len = rd32(chdr->data, i + 4);
+        if ((u64)off + len > cdat->data.size()) return sbin;
+        strs.push_back(cdat->data.substr(off, len));
+    }
+    auto sid = [&](const char* s) -> int {
+        for (size_t i = 0; i < strs.size(); i++)
+            if (strs[i] == s) return (int)i;
+        return -1;
+    };
+    auto start = [&](u32 obj, u32 kind) -> long {
+        if (obj >= objects) return -1;
+        const u32 v = rd32(ohdr->data, obj * 4);
+        if ((v & 7) != kind || v / 8 + 4 > D.size()) return -1;
+        return (long)(v / 8);
+    };
+    // A dictionary entry's value offset (in DATA), or -1.
+    auto entry = [&](long obj_at, int key, u16 type) -> long {
+        const u16 count = rd16(D, obj_at), size = rd16(D, obj_at + 2);
+        if (obj_at + size > (long)D.size()) return -1;
+        long p = obj_at + 4;
+        for (u16 i = 0; i < count && p + 8 <= obj_at + size; i++) {
+            const u16 k = rd16(D, p), t = rd16(D, p + 2);
+            const u32 off = rd32(D, p + 4);
+            const long val = obj_at + off;
+            const int vsize = t == 0x0D ? 2 : t == 0x0F ? 4 : -1;
+            if (vsize < 0 || val + vsize > obj_at + size) return -1;
+            if (k == key && t == type) return val;
+            p = val + vsize;
+        }
+        return -1;
+    };
+    const int k_playlists = sid("Playlists"), k_name = sid("name"), k_tracks = sid("Tracks"),
+              k_path = sid("filePath"), k_artist = sid("artist"), k_title = sid("title"), s_inrace = sid("InRace");
+    if (k_playlists < 0 || k_name < 0 || k_tracks < 0 || k_path < 0 || k_artist < 0 || k_title < 0 || s_inrace < 0)
+        return sbin;
+    const long root = start(0, 1);
+    const long lists_val = root < 0 ? -1 : entry(root, k_playlists, 0x0F);
+    const long lists = lists_val < 0 ? -1 : start(rd32(D, lists_val), 2);
+    if (lists < 0) return sbin;
+    long tracks_val = -1;  // where the InRace playlist's Tracks value is
+    const u32 n_lists = rd32(D, lists + 4);
+    for (u32 i = 0; i < n_lists && lists + 8 + 4 * (i + 1) <= (long)D.size(); i++) {
+        const long pl = start(rd32(D, lists + 8 + 4 * i), 1);
+        if (pl < 0) continue;
+        const long name = entry(pl, k_name, 0x0D);
+        if (name >= 0 && rd16(D, name) == s_inrace) tracks_val = entry(pl, k_tracks, 0x0F);
+    }
+    const long old_list = tracks_val < 0 ? -1 : start(rd32(D, tracks_val), 2);
+    if (old_list < 0) {
+        LOGW("OBB: the game's race playlist was not found; the player's songs are not added");
+        return sbin;
+    }
+    std::vector<u32> list;
+    if (!only)
+        for (u32 i = 0, n = rd32(D, old_list + 4); i < n && old_list + 8 + 4 * (i + 1) <= (long)D.size(); i++)
+            list.push_back(rd32(D, old_list + 8 + 4 * i));
+    // New strings, track dictionaries and the new array, at the end.
+    auto add_string = [&](const std::string& s) -> u16 {
+        for (size_t i = 1; i < strs.size(); i++)
+            if (strs[i] == s) return (u16)i;
+        put32(chdr->data, (u32)cdat->data.size());
+        put32(chdr->data, (u32)s.size());
+        cdat->data += s;
+        cdat->data.push_back('\0');
+        strs.push_back(s);
+        return (u16)(strs.size() - 1);
+    };
+    std::string& W = data->data;
+    u32 next = objects;
+    for (const PlaylistTrack& t : tracks) {
+        if (strs.size() + 3 > 0xFFFF) break;
+        while (W.size() % 4) W.push_back('\0');
+        const u16 path = add_string(t.zip_name), artist = add_string(t.artist), title = add_string(t.title);
+        std::string o;
+        put16(o, 3), put16(o, 34);
+        put16(o, (u16)k_path), put16(o, 0x0D), put32(o, 12), put16(o, path);
+        put16(o, (u16)k_artist), put16(o, 0x0D), put32(o, 22), put16(o, artist);
+        put16(o, (u16)k_title), put16(o, 0x0D), put32(o, 32), put16(o, title);
+        o.append(2, '\0');
+        put32(ohdr->data, (u32)W.size() * 8 + 1);
+        W += o;
+        list.push_back(next++);
+    }
+    while (W.size() % 4) W.push_back('\0');
+    put32(ohdr->data, (u32)W.size() * 8 + 2);
+    put16(W, 0x0F), put16(W, 0), put32(W, (u32)list.size());
+    for (u32 v : list) put32(W, v);
+    wr32(W, (size_t)tracks_val, next);  // InRace's Tracks: the new array
+    if (added) *added = (int)(next - objects);
+    return join_chunks(sbin, chunks);
+}
+
 namespace {
 
 bool read_at(FILE* f, u64 off, size_t n, std::string& out) {
@@ -315,13 +503,21 @@ bool read_at(FILE* f, u64 off, size_t n, std::string& out) {
     return fseeko(f, (off_t)off, SEEK_SET) == 0 && std::fread(out.data(), 1, n, f) == n;
 }
 
-// The bytes to append to the OBB: the changed entries, stored uncompressed,
-// then the whole zip directory again (pointing at them) and its end record.
-std::string build_tail(const std::string& path) {
+// The pieces to append to the OBB: the changed entries, stored uncompressed,
+// the player's songs (a local header in memory, the data read from the card),
+// then the whole zip directory again (pointing at them, with the songs added)
+// and its end record.
+hle::filecache::Tail build_tail(const std::string& path) {
     const auto t0 = std::chrono::steady_clock::now();
+    hle::filecache::Tail tail;
+    // The player's songs first: they decide what the playlists get.
+    const int mode = prefs::get().custom_music;
+    std::vector<custom_music::Track> songs;
+    if (mode != custom_music::kOff) songs = custom_music::scan();
+    else LOGI("custom music: off (settings.ini: custom_music=off)");
+    const auto t_songs = std::chrono::steady_clock::now();
     FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return {};
-    std::string tail;
     do {
         if (fseeko(f, 0, SEEK_END) != 0) break;
         const u64 size = (u64)ftello(f);
@@ -340,7 +536,9 @@ std::string build_tail(const std::string& path) {
         std::string cd;
         if ((u64)cd_off + cd_size > size || !read_at(f, cd_off, cd_size, cd)) break;
         std::string entries;  // the changed entries (local header + data)
-        int files = 0, texts = 0, tables = 0, layout_lines = 0;
+        int files = 0, texts = 0, tables = 0, layout_lines = 0, playlist_tracks = 0;
+        std::vector<PlaylistTrack> playlist;
+        for (const custom_music::Track& t : songs) playlist.push_back({t.zip_name, t.artist, t.title});
         for (size_t p = 0; p + 46 <= cd.size() && rd32(cd, p) == 0x02014B50u;) {
             const u16 method = rd16(cd, p + 10), nlen = rd16(cd, p + 28), xlen = rd16(cd, p + 30), clen = rd16(cd, p + 32);
             const u32 csize = rd32(cd, p + 20), usize = rd32(cd, p + 24), local = rd32(cd, p + 42);
@@ -349,7 +547,8 @@ std::string build_tail(const std::string& path) {
             const bool strings =
                 name.rfind("published/stringdata/", 0) == 0 && name.find("/nfsmw_android.sb") != std::string::npos;
             const bool layouts = name == "published/layouts/layouts.sb";
-            if ((strings || layouts) && (method == 0 || method == 8) && usize < (16u << 20)) {
+            const bool playlists = name == "published/sounds/music/playlists.sb" && !playlist.empty();
+            if ((strings || layouts || playlists) && (method == 0 || method == 8) && usize < (16u << 20)) {
                 std::string lh, comp;
                 if (read_at(f, local, 30, lh) && rd32(lh, 0) == 0x04034B50u &&
                     read_at(f, (u64)local + 30 + rd16(lh, 26) + rd16(lh, 28), csize, comp)) {
@@ -360,9 +559,13 @@ std::string build_tail(const std::string& path) {
                         if (!setup::inflate_raw(comp.data(), comp.size(), plain.data(), plain.size())) plain.clear();
                     }
                     int n = 0;
-                    const std::string patched = plain.empty() ? plain
-                                                : strings     ? patch_string_table(plain, &n)
-                                                              : patch_layouts(plain, &n);
+                    // published/stringdata/<language>/nfsmw_android.sb
+                    const std::string lang = strings ? name.substr(21, name.find('/', 21) - 21) : std::string();
+                    const std::string patched =
+                        plain.empty() ? plain
+                        : strings     ? patch_string_table(plain, &n, lang)
+                        : layouts     ? patch_layouts(plain, &n)
+                                      : patch_playlists(plain, playlist, mode == custom_music::kOnly, &n);
                     if (n > 0) {
                         const u32 crc = checksum::crc32(0, patched.data(), patched.size());
                         const u32 at = (u32)(size + entries.size());
@@ -385,21 +588,76 @@ std::string build_tail(const std::string& path) {
                         wr32(cd, p + 42, at);
                         files++;
                         if (strings) texts += n, tables++;
-                        else layout_lines += n;
+                        else if (layouts) layout_lines += n;
+                        else playlist_tracks = n;
                     }
                 }
             }
             p = next;
         }
         if (!files) break;
-        if (size + entries.size() + cd.size() + eocd.size() > 0xFFFFFFFFull) break;  // no zip64
+        tail.push_back({entries});
+        u64 at = size + entries.size();
+        // The songs: a local header, then the file itself, read from the card.
+        // Only the ones the playlist got (all of them, unless it was full).
+        int songs_added = 0;
+        u16 count = rd16(eocd, 10);
+        std::string song_records;
+        for (int i = 0; i < playlist_tracks && i < (int)songs.size(); i++) {
+            const custom_music::Track& t = songs[i];
+            if (count == 0xFFFF) break;
+            const u64 need = 30 + t.zip_name.size() + t.size;
+            if (at + need + cd.size() + song_records.size() + 46 + t.zip_name.size() + eocd.size() > 0xFFFFFFFFull) {
+                LOGW("custom music: the songs from %s on do not fit (4 GB at most with the game's data)",
+                     paths::display(t.path).c_str());
+                break;
+            }
+            std::string h;
+            put32(h, 0x04034B50u);
+            put16(h, 10), put16(h, 0), put16(h, 0);
+            put16(h, 0), put16(h, 0x5821);  // 2024-01-01
+            put32(h, t.crc), put32(h, (u32)t.size), put32(h, (u32)t.size);
+            put16(h, (u16)t.zip_name.size()), put16(h, 0);
+            h += t.zip_name;
+            std::string r;
+            put32(r, 0x02014B50u);
+            put16(r, 20), put16(r, 10), put16(r, 0), put16(r, 0);
+            put16(r, 0), put16(r, 0x5821);
+            put32(r, t.crc), put32(r, (u32)t.size), put32(r, (u32)t.size);
+            put16(r, (u16)t.zip_name.size()), put16(r, 0), put16(r, 0), put16(r, 0), put16(r, 0);
+            put32(r, 0), put32(r, (u32)at);
+            r += t.zip_name;
+            song_records += r;
+            hle::filecache::TailPiece header;
+            header.bytes = h;
+            tail.push_back(header);
+            hle::filecache::TailPiece data;
+            data.file = t.path;
+            data.size = t.size;
+            tail.push_back(data);
+            at += need;
+            count++;
+            songs_added++;
+        }
+        if (songs_added < playlist_tracks)
+            LOGW("custom music: %d of %d songs could be added", songs_added, playlist_tracks);
+        cd += song_records;
+        if (at + cd.size() + eocd.size() > 0xFFFFFFFFull) {  // no zip64
+            tail.clear();
+            break;
+        }
+        wr16(eocd, 8, count), wr16(eocd, 10, count);
         wr32(eocd, 12, (u32)cd.size());
-        wr32(eocd, 16, (u32)(size + entries.size()));
-        tail = entries + cd + eocd;
-        LOGI("OBB: %d string tables with %d texts changed for the Switch (MOGA -> Switch), controller pages' layout "
-             "%s, %zu KiB added in memory, %.0f ms",
-             tables, texts, layout_lines ? "changed" : "left as it is", tail.size() / 1024,
-             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+        wr32(eocd, 16, (u32)at);
+        tail.push_back({cd + eocd});
+        LOGI("OBB: %d string tables with %d texts changed for the Switch (MOGA -> Switch, ACHIEVEMENTS), controller "
+             "pages' layout %s, %d of the player's songs in the race playlist, %zu KiB added in memory, %.0f ms "
+             "(songs %.0f ms)",
+             tables, texts, layout_lines ? "changed" : "left as it is", songs_added,
+             (entries.size() + cd.size() + eocd.size()) / 1024,
+             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(),
+             std::chrono::duration<double, std::milli>(t_songs - t0).count());
+        if (songs_added) custom_music::set_added(songs_added);
     } while (false);
     std::fclose(f);
     if (tail.empty()) LOGW("OBB: the game's texts could not be changed for the Switch; they keep saying MOGA");

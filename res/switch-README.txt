@@ -41,9 +41,16 @@ FEATURES
     included (the letters come from the Switch's own fonts).
   * The game's icon and title on your copy (taken from your APK at the
     first start), also on a forwarder made after that.
+  * Achievements: 37 of the port's own, each with its icon, in Options ->
+    ACHIEVEMENTS, with a notice when one unlocks.
+  * Save states: in a race, pause -> SAVE STATES. Six slots with a picture;
+    save and load the race at any moment. Your career save is not touched.
+  * Your own songs: MP3 or FLAC files in the music folder play in the races
+    with the game's songs (or instead of them).
   * Debug menu (ZL + ZR + Minus), four pages: performance (clocks, CPU boost
     while loading), graphics (detail level, anti-aliasing, anisotropic
-    filtering), controls & sound (tilt steering, vibration, volume) and
+    filtering), controls & sound (tilt steering, vibration, volume, your
+    songs, achievement notices) and
     live information (frame rate, temperatures, battery, loading times).
   * Online services are blocked: the game runs fully offline.
   * Your progress is kept in save/ and survives updates of the port.
@@ -72,6 +79,12 @@ THE FOLDER
   |                         that in this one file.
   |     settings/           the game's own settings: language, game version,
   |                         the accepted user agreement
+  +-- music/                YOUR songs for the races, if you want them: MP3 or
+  |                         FLAC files (subfolders are fine). Make the folder
+  |                         yourself. Artist and title come from the file's
+  |                         tags, or from a name like "Artist - Title.mp3".
+  +-- states/               your save states (slot1.state ... slot6.state)
+  +-- achievements.txt      your achievements and the port's own counters
   +-- cache/                the port's own cache: which parts of the game's code
   |                         were translated, so later starts load faster (made
   |                         by the port; safe to delete, it is rebuilt)
@@ -254,6 +267,34 @@ When you report a problem, attach log.txt from this folder.
 
 WHAT'S NEW
 ----------
+0.4.0
+  * Achievements: 37 of the port's own, with their own icons, from the
+    opening race to ten hours of play. Options -> ACHIEVEMENTS (where MORE
+    GAMES was): all, unlocked or locked (L/R), each with its progress or the
+    day it was unlocked. A notice drops in when one unlocks (debug menu,
+    CONTROLS & SOUND, "Achievement notices"). Progress already in your save
+    counts. Kept in achievements.txt.
+  * Save states: in a race, pause -> SAVE STATES (where HELP was; the help
+    pages are still in Options). Six slots with a picture, the event, the
+    race clock and the date. X saves, A loads, Y deletes (press twice), B
+    goes back. A state loads only in the event it was saved in. Kept in
+    states/; your career save is never touched.
+  * Your own songs: put MP3 or FLAC files in a folder named music beside the
+    .nro. They play in the races and show in the pause menu's song box like
+    the game's own. Debug menu, CONTROLS & SOUND, "Your songs": with the
+    game's (default), only yours, or off. Files that aren't really MP3 or
+    FLAC, or are damaged, are left out (log.txt says why).
+  * Fixed for real this time: docked, the map stopped loading its pictures
+    after a few events, then entering an event crashed. The cause: on the
+    Switch the graphics driver takes the memory of every texture from the
+    port's own memory, where big and small pieces are mixed. Docked, the
+    map's pictures are 58 and 64 MB, made on every visit to the map; while
+    an event loads, small long-lived data fills the space they leave, so
+    after a few rounds a 64 MB piece no longer fits and the map stays black.
+    Big pieces (1 MB and more) now have their own area, as on Android, and
+    the game data cache keeps its memory in one piece. log.txt now shows the
+    port's own memory every 10 seconds.
+
 0.3.2
   * Vibration: a thump for every crash (light, medium or hard, as the game
     itself rates it) and a buzz while you use nitro. Debug menu, CONTROLS &

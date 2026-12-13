@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace hle::filecache {
 
@@ -33,7 +34,18 @@ FILE* open(const std::string& host_path);
 // entries replaced, see game/obb_patch.h). Built by `build` on a background
 // thread; the first open() of the file waits for it. Register before the
 // game opens the file.
-void set_tail(const std::string& host_path, std::function<std::string()> build);
+//
+// The tail is a list of pieces, one after the other: bytes kept in memory, or
+// (0.4.0, the player's own songs) `size` bytes of another file on the card
+// from `offset`, read through the cache like the OBB itself.
+struct TailPiece {
+    std::string bytes;  // in memory, when `file` is empty
+    std::string file;   // else: a file on the card...
+    uint64_t offset = 0, size = 0;  // ...and the part of it
+    uint64_t length() const { return file.empty() ? bytes.size() : size; }
+};
+using Tail = std::vector<TailPiece>;
+void set_tail(const std::string& host_path, std::function<Tail()> build);
 // Size of that tail (0 if none): stat() reports the file this much larger.
 uint64_t tail_size(const std::string& host_path);
 

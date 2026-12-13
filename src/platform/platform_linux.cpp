@@ -476,6 +476,8 @@ bool memory_usage(u64& used, u64& total) {
     return ok;
 }
 AudioStats audio_stats() { return {}; }
+void host_heap_init() {}
+HostHeapStats host_heap_stats() { return {}; }
 std::string system_info() { return ""; }
 
 // ---- fallback fonts (desktop tests) -------------------------------------------------
