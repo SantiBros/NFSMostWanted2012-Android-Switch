@@ -213,7 +213,7 @@ void graphics_items(std::vector<Item>& out) {
                     dk_off ? "A start on deko3d stopped early, or the GPU reported an error: OpenGL is used. Choose "
                              "OpenGL, then deko3d again, to try deko3d at the next start."
                            : ""},
-                   {prefs::kApiOpenGL, "OpenGL", "Mesa's driver, the port's API before 0.5.0: more CPU work per frame."}};
+                   {prefs::kApiOpenGL, "OpenGL", "Mesa's driver, the port's API up to 0.3.2: more CPU work per frame."}};
     api.help = "deko3d is the Switch's own graphics API: the game's drawing goes to the GPU without Mesa's driver in "
                "between, which saves CPU time. If a start on it fails, the next uses OpenGL by itself. Hold ZL while "
                "the port starts for OpenGL that time only. Running now: " +
@@ -394,7 +394,7 @@ void info_items(std::vector<Item>& out) {
     row("Session", fmt("%ld h %02ld min, %ld frames", secs / 3600, secs / 60 % 60, perf::frames_shown()));
 }
 
-// The in-game updater (0.5.0, game/update.h).
+// The in-game updater (0.4.0, game/update.h).
 void update_items(std::vector<Item>& out) {
     const update::View v = update::view();
     auto info = [&](const std::string& label, const std::string& value) {

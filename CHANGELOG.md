@@ -2,11 +2,39 @@
 
 All notable changes to the port. The release zip's `README.txt` carries the newest ones.
 
-## [0.5.0]
+## [0.4.0]
 
 Thank you: the port has passed **2,000 downloads** on GitHub.
 
 ### Added
+- **Achievements.** 37 achievements of the port's own (names, conditions and pixel-art icons
+  made for it), from the opening race to ten hours behind the wheel: gold medals, the Most
+  Wanted list, drift and jump distances, police takedowns, billboards, cars owned, paint and
+  mods, crashes, nitrous, tilt steering, save states and your own songs. They live in the game's own menu: in
+  **Options, MORE GAMES is now ACHIEVEMENTS** (EA's More Games page is gone anyway). The page
+  shows how many are unlocked, each one with its icon (grey while locked), what it asks for,
+  a progress bar or the date it was unlocked, and filters for all, unlocked and locked
+  (L/R or a tap). A notice with the icon drops in at the top of the screen when one unlocks
+  (`achievement_notices=on|off`, debug menu CONTROLS & SOUND). Progress already made in your
+  save counts at the first start. Kept in `save/achievements.txt`.
+- **Save states.** Save a race at any moment and load it again, without checkpoints: in the
+  **pause menu, HELP is now SAVE STATES** (the help pages are still in Options). Six slots, each
+  with a picture of the moment, the event's name, the race clock and the date. A loads, X saves,
+  Y deletes (press it twice), B goes back; touch works too. A state belongs to its event: one
+  saved in another event is marked and can't be loaded there. Loading puts back every racer's
+  car (position, speed, spin, wheels, loose parts), your nitro and the race clock; police and
+  traffic carry on from where they are.
+  Kept in `save/states/slot1.state` ... `slot6.state` and kept between sessions. The game's own save
+  (career, cars, money) is never touched: a state only rewinds the race in progress.
+- **Your own songs (MP3 and FLAC).** Put them in the `music` folder beside the `.nro` (subfolders
+  too). At the start the port finds them, reads their artist and title (ID3 or FLAC tags, else
+  "Artist - Title" from the file name) and adds them to the game's race playlist: they play in
+  races and show in the pause menu's song box like the game's own tracks. `custom_music=mix`
+  (with the game's songs, the default), `only` or `off` (debug menu CONTROLS & SOUND, next start).
+  Files that aren't really MP3 or FLAC, are cut short or damaged, or use what the console's
+  decoder can't play are skipped, each with the reason in the log, and never stop the game.
+  No conversion, no tools: the files are read from the card as they are.
+
 - **deko3d.** The game is drawn with deko3d, the Switch's own graphics API, instead of Mesa's
   OpenGL ES driver: `src/gfx/dk_gles.cpp` answers the game's OpenGL ES 2.0 calls (and the port's
   own: the overlay, anti-aliasing, save-state pictures) on deko3d, adapted from the Spider-Man 2
@@ -33,49 +61,6 @@ Thank you: the port has passed **2,000 downloads** on GitHub.
   has a line for each change. A `settings.ini` with the CPU on `stock` (the old default) moves to
   Auto; a fixed clock stays as chosen.
 
-### Changed
-- **The port's folder**, like the Spider-Man 2 and Pepperland ports': the `.nro` has one name for
-  every version (`NFSMostWanted2012.nro`: forwarders keep working after updates); save states and
-  achievements go into `save/` with the saves; the log goes into `logs/`, where the two starts
-  before it are kept too (`previous-log.txt`, `older-log.txt`). The release zip no longer has a
-  copy of the source code (`source/`) or `prepare_sd.py`, and `game/` comes with a short note on
-  what goes in it. The first start of 0.5.0 tidies an existing folder by itself: it moves the
-  files, and removes the old versioned `.nro`, `source/` and the `prepare_sd.py` the old zip put at
-  the root of the SD card (each only when it is the port's own).
-- The release has the `.nro` on its own as well (`NFSMostWanted2012-<version>.nro`): the file the
-  in-game updater downloads.
-
-## [0.4.0]
-
-### Added
-- **Achievements.** 37 achievements of the port's own (names, conditions and pixel-art icons
-  made for it), from the opening race to ten hours behind the wheel: gold medals, the Most
-  Wanted list, drift and jump distances, police takedowns, billboards, cars owned, paint and
-  mods, crashes, nitrous, tilt steering, save states and your own songs. They live in the game's own menu: in
-  **Options, MORE GAMES is now ACHIEVEMENTS** (EA's More Games page is gone anyway). The page
-  shows how many are unlocked, each one with its icon (grey while locked), what it asks for,
-  a progress bar or the date it was unlocked, and filters for all, unlocked and locked
-  (L/R or a tap). A notice with the icon drops in at the top of the screen when one unlocks
-  (`achievement_notices=on|off`, debug menu CONTROLS & SOUND). Progress already made in your
-  save counts at the first start. Kept in `achievements.txt` beside the `.nro`.
-- **Save states.** Save a race at any moment and load it again, without checkpoints: in the
-  **pause menu, HELP is now SAVE STATES** (the help pages are still in Options). Six slots, each
-  with a picture of the moment, the event's name, the race clock and the date. A loads, X saves,
-  Y deletes (press it twice), B goes back; touch works too. A state belongs to its event: one
-  saved in another event is marked and can't be loaded there. Loading puts back every racer's
-  car (position, speed, spin, wheels, loose parts), your nitro and the race clock; police and
-  traffic carry on from where they are.
-  Kept in `states/slot1.state` ... `slot6.state` and kept between sessions. The game's own save
-  (career, cars, money) is never touched: a state only rewinds the race in progress.
-- **Your own songs (MP3 and FLAC).** Put them in the `music` folder beside the `.nro` (subfolders
-  too). At the start the port finds them, reads their artist and title (ID3 or FLAC tags, else
-  "Artist - Title" from the file name) and adds them to the game's race playlist: they play in
-  races and show in the pause menu's song box like the game's own tracks. `custom_music=mix`
-  (with the game's songs, the default), `only` or `off` (debug menu CONTROLS & SOUND, next start).
-  Files that aren't really MP3 or FLAC, are cut short or damaged, or use what the console's
-  decoder can't play are skipped, each with the reason in `log.txt`, and never stop the game.
-  No conversion, no tools: the files are read from the card as they are.
-
 ### Fixed
 - **Docked, the map stopped loading its pictures after a few events, then entering an event
   crashed** ([issue #1](../../issues/1)): this time the actual cause. On the Switch the GPU's
@@ -97,11 +82,21 @@ Thank you: the port has passed **2,000 downloads** on GitHub.
   0.3.2's change (big blocks of the game's own heap) is kept, but was not the cause.
 
 ### Changed
-- `log.txt`: the `perf:` lines show the port's own heap (`host heap ...: small blocks ...,
+- The log: the `perf:` lines show the port's own heap (`host heap ...: small blocks ...,
   big blocks ... in ..., largest gap ..., free between ...`) and end with `OUT OF MEMORY` if it
   ever runs out; a big texture that can't be made logs `GL: out of memory making a WxH texture`.
 - `settings.ini`: `custom_music` and `achievement_notices` (an older file gets them at the next
   start, keeping your values).
+- **The port's folder**, like the Spider-Man 2 and Pepperland ports': the `.nro` has one name for
+  every version (`NFSMostWanted2012.nro`: forwarders keep working after updates); save states and
+  achievements go into `save/` with the saves; the log goes into `logs/`, where the two starts
+  before it are kept too (`previous-log.txt`, `older-log.txt`). The release zip no longer has a
+  copy of the source code (`source/`) or `prepare_sd.py`, and `game/` comes with a short note on
+  what goes in it. The first start of 0.4.0 tidies an existing folder by itself: it moves the
+  files, and removes the old versioned `.nro`, `source/` and the `prepare_sd.py` the old zip put at
+  the root of the SD card (each only when it is the port's own).
+- The release has the `.nro` on its own as well (`NFSMostWanted2012-<version>.nro`): the file the
+  in-game updater downloads.
 
 ## [0.3.2]
 

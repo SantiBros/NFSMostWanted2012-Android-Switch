@@ -120,9 +120,9 @@ primera vez, el port pone en el `.nro` el ícono del juego (sacado de tu APK; nu
 port) y el título "NFS Most Wanted 2012", y el forwarder copia los dos de ahí. Un forwarder creado
 antes muestra el ícono simple del port hasta que lo vuelvas a crear.
 
-Desde la 0.5.0 el `.nro` tiene un solo nombre para todas las versiones (`NFSMostWanted2012.nro`), así
+Desde la 0.4.0 el `.nro` tiene un solo nombre para todas las versiones (`NFSMostWanted2012.nro`), así
 que **el forwarder sigue funcionando después de actualizar**. Un forwarder hecho para la 0.4.0 o
-anteriores (`NFSMostWanted2012-<versión>.nro`) hay que crearlo una vez más, después de abrir la 0.5.0.
+anteriores (`NFSMostWanted2012-<versión>.nro`) hay que crearlo una vez más, después de abrir la 0.4.0.
 
 El juego funciona a **1280×720** en modo portátil y a **1920×1080** en el dock. Desde la 0.3.0
 puedes poner o sacar la consola del dock mientras juegas: el port cambia a la nueva resolución al
@@ -157,11 +157,11 @@ sd:/switch/NFSMostWanted2012/
 Puedes cambiar el nombre de la carpeta y del `.nro`, o moverlos: el port siempre usa la carpeta
 desde la que se abrió. `save/`, `cache/`, `logs/` y `settings.ini` los crea el port la primera vez.
 
-La 0.5.0 ordenó la carpeta como la de los ports de Spider-Man 2 y Pepperland (un solo nombre de
+La 0.4.0 ordenó la carpeta como la de los ports de Spider-Man 2 y Pepperland (un solo nombre de
 `.nro`, todo lo que hay que respaldar en `save/`, los logs en `logs/`). La primera vez lo hace sola
-con una carpeta anterior: mueve `states/` y `achievements.txt` a `save/` y el log a `logs/`, y borra
+con una carpeta anterior: mueve el log a `logs/`, y borra
 el `.nro` viejo con número de versión, la copia `source/` del código fuente que traían de la 0.2.5 a
-la 0.4.0, y el `prepare_sd.py` que su zip dejaba en la raíz de la SD (cada uno solo si es del port).
+la 0.3.2, y el `prepare_sd.py` que su zip dejaba en la raíz de la SD (cada uno solo si es del port).
 
 ## Tus propias canciones
 
@@ -186,7 +186,7 @@ MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y el log dice por qu�
 
 ## Actualizar
 
-**Dentro del juego** (0.5.0 y posteriores; la consola tiene que estar conectada a internet):
+**Dentro del juego** (0.4.0 y posteriores; la consola tiene que estar conectada a internet):
 
 1. Abre el menú de depuración (**ZL + ZR + −**) y ve a **UPDATES** con **L / R** (o toca la pestaña).
 2. **Check for updates** (A) le pregunta a GitHub por la versión más nueva del port. Si hay una más
@@ -203,14 +203,14 @@ Solo se reemplaza el `.nro`: `game/`, `save/`, `music/`, `cache/`, `logs/` y `se
 como están. Para volver atrás, borra `NFSMostWanted2012.nro` y renombra `NFSMostWanted2012.nro.old`
 a `NFSMostWanted2012.nro`.
 
-**A mano** (y para llegar a la 0.5.0, porque la 0.4.0 y anteriores no tienen actualizador):
+**A mano** (y para llegar a la 0.4.0, porque la 0.3.2 y anteriores no tienen actualizador):
 
 1. Copia la carpeta `switch` de la nueva versión en la tarjeta SD, igual que al instalar. `game/`,
    `save/` y `settings.ini` se conservan.
 2. La nueva versión borra el `.nro` de las versiones anteriores de su carpeta la primera vez que se
    abre (nunca uno más nuevo).
-3. Si usas un forwarder hecho para la 0.4.0 o anteriores, vuelve a crearlo después de abrir la nueva
-   versión por primera vez (una sola vez: desde la 0.5.0 el nombre no cambia).
+3. Si usas un forwarder hecho para la 0.3.2 o anteriores, vuelve a crearlo después de abrir la nueva
+   versión por primera vez (una sola vez: desde la 0.4.0 el nombre no cambia).
 
 **Si vienes de 0.1.0 a 0.2.0** (carpeta `switch/NFSMostWanted/`) o de una versión de prueba
 (`switch/nfsmw/`): solo copia la nueva carpeta `switch` y abre **NFS Most Wanted 2012 Loader**. La
@@ -233,7 +233,7 @@ Tus logros están en `achievements.txt` y tus estados guardados en `states/`, ju
 
 ## Opcional: el script para PC
 
-`tools/prepare_sd.py` (en este repositorio desde la 0.5.0, ya no en el zip de la descarga; necesita Python 3) hace la preparación de la
+`tools/prepare_sd.py` (en este repositorio desde la 0.4.0, ya no en el zip de la descarga; necesita Python 3) hace la preparación de la
 primera vez en una computadora, antes de poner la tarjeta SD en la consola. Además puede ponerle al
 port **el ícono del propio juego** a partir de tu APK, para que el Homebrew Menu muestre el ícono de
 Need for Speed (necesita `pip install pillow`). El `.nro` publicado nunca trae imágenes de EA.
@@ -264,9 +264,9 @@ Los mensajes del port salen en inglés; aquí está qué significan y qué hacer
 | **El juego se cierra justo después de abrirlo** | Actualiza a la 0.2.8 o posterior: corrige un cierre al abrirlo que pasaba en algunas consolas. Si sigue cerrándose, mira el final de `logs/log.txt`: desde la 0.2.8, una sección `CRASH` o una línea marcada `E/` dice qué pasó. Revisa que lo abras en modo title takeover (**R + un juego**). Luego, por favor, [repórtalo](#reportar-un-error) con el log. |
 | **Después de jugar un buen rato, un auto no aparece en el garaje y luego una carrera queda en negro** | Actualiza a la 0.3.1 o posterior. Hasta la 0.3.0 el port se quedaba sin hilos después de unas 90 cargas de autos y carreras (más o menos una hora de juego, antes si miras muchos autos); el log muestra entonces `pthread_create failed`. |
 | **El juego se cierra o la pantalla queda negra** | En `settings.ini`, prueba `direct_memory=off` y después `gl_thread=off` (de a uno; cada cambio se aplica al volver a abrirlo). |
-| **El juego se cierra, la pantalla queda en negro o la imagen se ve mal (0.5.0)** | Abre el port manteniendo **ZL**: así dibuja con OpenGL en lugar de deko3d. Si eso lo arregla, elige OpenGL en el menú de depuración (GRAPHICS, *Graphics API*) y por favor abre un issue con `logs/log.txt`. Si una vez con deko3d se detiene en su primer medio minuto, la siguiente usa OpenGL sola (el menú de depuración, INFORMATION, *Graphics* lo dice). |
+| **El juego se cierra, la pantalla queda en negro o la imagen se ve mal (0.4.0)** | Abre el port manteniendo **ZL**: así dibuja con OpenGL en lugar de deko3d. Si eso lo arregla, elige OpenGL en el menú de depuración (GRAPHICS, *Graphics API*) y por favor abre un issue con `logs/log.txt`. Si una vez con deko3d se detiene en su primer medio minuto, la siguiente usa OpenGL sola (el menú de depuración, INFORMATION, *Graphics* lo dice). |
 | **La actualización no funcionó** | La página UPDATES dice por qué (sin internet, el límite de pedidos de GitHub por una hora, la SD llena...). No se cambió nada: inténtalo más tarde, o copia a mano el zip de la nueva versión en la SD. |
-| **Pocos FPS** | Abre el menú de depuración (ZL + ZR + Menos) y pon *Frame-rate counter: full*. `logs/log.txt` escribe cada 10 segundos una línea `perf:` que termina diciendo qué frena los FPS (código del juego, driver gráfico o GPU). Con el reloj de CPU en *Auto* (el valor por defecto desde la 0.5.0) el port lo sube solo mientras el código del juego lo necesita, y escribe una línea `CPU clock auto` cada vez; cuando la GPU es la que frena, ayuda un reloj de GPU más alto. |
+| **Pocos FPS** | Abre el menú de depuración (ZL + ZR + Menos) y pon *Frame-rate counter: full*. `logs/log.txt` escribe cada 10 segundos una línea `perf:` que termina diciendo qué frena los FPS (código del juego, driver gráfico o GPU). Con el reloj de CPU en *Auto* (el valor por defecto desde la 0.4.0) el port lo sube solo mientras el código del juego lo necesita, y escribe una línea `CPU clock auto` cada vez; cuando la GPU es la que frena, ayuda un reloj de GPU más alto. |
 | **Tirones cortos aunque el contador marca 30** | Las líneas `perf:` de `logs/log.txt` los cuentan ("hitches") y muestran cuánto esperó el juego a la tarjeta SD ("game waited"). Por favor [repórtalos](#reportar-un-error) con el log. Una tarjeta SD lenta o casi llena los empeora. |
 | **Las cargas son lentas** | La primera vez después de instalar (o de borrar `cache/`) es la más lenta: desde la segunda vez, el port traduce el código del juego por adelantado (la caché JIT, en `cache/`). el log tiene una línea `thread ... finished after ...` por cada pantalla de carga; inclúyela en tu reporte. |
 | **El sonido cruje o se distorsiona** | Baja *Sound volume* (volumen del sonido) en el menú de depuración (ZL + ZR + Menos). 70% es el valor por defecto; 100% es la mezcla completa del juego, que se corta en los momentos fuertes. Si en cambio el sonido se entrecorta, el log cuenta los "dropouts" (cortes): por favor repórtalo. |

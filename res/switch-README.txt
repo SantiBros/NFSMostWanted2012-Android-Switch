@@ -103,12 +103,12 @@ save/, cache/, logs/ and settings.ini are made by the port at its first start.
 The folder and the .nro can be renamed or moved: the port always uses the
 folder it was started from.
 
-Coming from 0.4.0 or earlier: the first start of 0.5.0 tidies the folder by
-itself. It moves states/ and achievements.txt into save/ and log.txt into
-logs/, and removes what the port no longer uses: the old versioned .nro
-(NFSMostWanted2012-0.4.0.nro and the like), the source/ copy of the source
-code (it is on GitHub) and prepare_sd.py (which the release zip put at the
-root of the SD card). Your game files, progress and settings stay.
+Coming from 0.3.2 or earlier: the first start of 0.4.0 tidies the folder by
+itself. It moves log.txt into logs/, and removes what the port no longer
+uses: the old versioned .nro (NFSMostWanted2012-0.3.2.nro and the like), the
+source/ copy of the source code (it is on GitHub) and prepare_sd.py (which
+the release zip put at the root of the SD card). Your game files, progress
+and settings stay.
 
 
 WHAT YOU NEED
@@ -150,10 +150,10 @@ the full memory of a game (title-takeover mode). Choose
 first start it shows the game's icon and is called "NFS Most Wanted 2012".
 
 A forwarder (an icon on the HOME menu that starts the .nro): make it after
-the port has started once, so it gets the game's icon and title. From 0.5.0
+the port has started once, so it gets the game's icon and title. From 0.4.0
 on the .nro keeps one name (NFSMostWanted2012.nro), so a forwarder made for
 it keeps working after updates. A forwarder made for an earlier version
-(NFSMostWanted2012-0.4.0.nro and the like) has to be made again once.
+(NFSMostWanted2012-0.3.2.nro and the like) has to be made again once.
 
 Do not start it from the Homebrew Menu in the Album: there, homebrew only gets
 about 440 MB of memory, which is not enough for the game.
@@ -194,7 +194,7 @@ GRAPHICS API
 ------------
 The port draws with deko3d, the Switch's own graphics API: the game's drawing
 goes to the GPU without Mesa's OpenGL driver in between, which saves CPU time
-on every frame. OpenGL (Mesa, what the port used before 0.5.0) is the backup:
+on every frame. OpenGL (Mesa, what the port used up to 0.3.2) is the backup:
   * If deko3d does not start, that start uses OpenGL.
   * If a start on deko3d stops before the game has drawn for half a minute (a
     crash, a freeze, or closed from HOME), the next start uses OpenGL, and
@@ -210,7 +210,7 @@ first races); they are kept in cache/deko3d.cache for the next starts.
 
 UPDATING
 --------
-From inside the game (0.5.0 and later; the console must be online):
+From inside the game (0.4.0 and later; the console must be online):
   1. Open the debug menu (ZL + ZR + Minus) and go to UPDATES (L / R).
   2. "Check for updates" (A) asks GitHub for the newest release. A newer one
      shows its version, its size and what is new.
@@ -226,13 +226,13 @@ settings.ini stay as they are.
 Going back: delete NFSMostWanted2012.nro and rename NFSMostWanted2012.nro.old
 to NFSMostWanted2012.nro.
 
-By hand (or from 0.4.0 and earlier, which have no updater):
+By hand (or from 0.3.2 and earlier, which have no updater):
   1. Copy the "switch" folder of the new release zip onto the SD card, as when
      installing. game/, save/ and settings.ini are kept.
-  2. If an older .nro is still there (NFSMostWanted2012-0.4.0.nro or the
+  2. If an older .nro is still there (NFSMostWanted2012-0.3.2.nro or the
      like), the new version removes it the first time it starts.
   3. If you use a forwarder made for an older version, make it again after the
-     new version's first start (once: from 0.5.0 on the name stays the same).
+     new version's first start (once: from 0.4.0 on the name stays the same).
 
 Coming from the folder switch/NFSMostWanted/ (the port's folder before it was
 renamed in 0.2.0, to tell it apart from the Most Wanted (2005) port), or from a
@@ -317,8 +317,34 @@ When you report a problem, attach the files in logs/ from this folder.
 
 WHAT'S NEW
 ----------
-0.5.0
+0.4.0
   * Thank you: the port has passed 2,000 downloads on GitHub.
+  * Achievements: 37 of the port's own, with their own icons, from the
+    opening race to ten hours of play. Options -> ACHIEVEMENTS (where MORE
+    GAMES was): all, unlocked or locked (L/R), each with its progress or the
+    day it was unlocked. A notice drops in when one unlocks (debug menu,
+    CONTROLS & SOUND, "Achievement notices"). Progress already in your save
+    counts. Kept in save/achievements.txt.
+  * Save states: in a race, pause -> SAVE STATES (where HELP was; the help
+    pages are still in Options). Six slots with a picture, the event, the
+    race clock and the date. X saves, A loads, Y deletes (press twice), B
+    goes back. A state loads only in the event it was saved in. Kept in
+    save/states/; your career save is never touched.
+  * Your own songs: put MP3 or FLAC files in a folder named music beside the
+    .nro. They play in the races and show in the pause menu's song box like
+    the game's own. Debug menu, CONTROLS & SOUND, "Your songs": with the
+    game's (default), only yours, or off. Files that aren't really MP3 or
+    FLAC, or are damaged, are left out (the log says why).
+  * Fixed for real this time: docked, the map stopped loading its pictures
+    after a few events, then entering an event crashed. The cause: on the
+    Switch the graphics driver takes the memory of every texture from the
+    port's own memory, where big and small pieces are mixed. Docked, the
+    map's pictures are 58 and 64 MB, made on every visit to the map; while
+    an event loads, small long-lived data fills the space they leave, so
+    after a few rounds a 64 MB piece no longer fits and the map stays black.
+    Big pieces (1 MB and more) now have their own area, as on Android, and
+    the game data cache keeps its memory in one piece. The log now shows the
+    port's own memory every 10 seconds.
   * deko3d: the game is drawn with the Switch's own graphics API instead of
     Mesa's OpenGL driver, for less CPU work on every frame. The game's
     shaders are rewritten for deko3d and compiled on the console (kept in
@@ -337,34 +363,6 @@ WHAT'S NEW
     achievements together in save/, the logs in logs/ with the two previous
     starts kept, and no source/ copy or prepare_sd.py in the release. The
     first start tidies an existing folder by itself.
-
-0.4.0
-  * Achievements: 37 of the port's own, with their own icons, from the
-    opening race to ten hours of play. Options -> ACHIEVEMENTS (where MORE
-    GAMES was): all, unlocked or locked (L/R), each with its progress or the
-    day it was unlocked. A notice drops in when one unlocks (debug menu,
-    CONTROLS & SOUND, "Achievement notices"). Progress already in your save
-    counts. Kept in achievements.txt.
-  * Save states: in a race, pause -> SAVE STATES (where HELP was; the help
-    pages are still in Options). Six slots with a picture, the event, the
-    race clock and the date. X saves, A loads, Y deletes (press twice), B
-    goes back. A state loads only in the event it was saved in. Kept in
-    states/; your career save is never touched.
-  * Your own songs: put MP3 or FLAC files in a folder named music beside the
-    .nro. They play in the races and show in the pause menu's song box like
-    the game's own. Debug menu, CONTROLS & SOUND, "Your songs": with the
-    game's (default), only yours, or off. Files that aren't really MP3 or
-    FLAC, or are damaged, are left out (log.txt says why).
-  * Fixed for real this time: docked, the map stopped loading its pictures
-    after a few events, then entering an event crashed. The cause: on the
-    Switch the graphics driver takes the memory of every texture from the
-    port's own memory, where big and small pieces are mixed. Docked, the
-    map's pictures are 58 and 64 MB, made on every visit to the map; while
-    an event loads, small long-lived data fills the space they leave, so
-    after a few rounds a 64 MB piece no longer fits and the map stays black.
-    Big pieces (1 MB and more) now have their own area, as on Android, and
-    the game data cache keeps its memory in one piece. log.txt now shows the
-    port's own memory every 10 seconds.
 
 Earlier versions: see CHANGELOG.md in the port's GitHub repository.
 

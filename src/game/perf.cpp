@@ -45,7 +45,7 @@ bool g_docked = false;
 // Statistics window (half a second).
 Clock::time_point g_win_start;
 int g_win_frames = 0, g_win_ticks = 0, g_win_late = 0;
-// The CPU clock "Auto" (0.5.0): the lowest CPU clock that holds the frame rate (game/clock_governor.h).
+// The CPU clock "Auto" (0.4.0): the lowest CPU clock that holds the frame rate (game/clock_governor.h).
 ClockGovernor g_governor;
 bool g_governor_on = false;
 double g_win_tick = 0, g_win_gl = 0, g_win_calls = 0, g_win_worst = 0;

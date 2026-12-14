@@ -1,5 +1,5 @@
 #!/bin/bash
-# build_libuam.sh (0.5.0, from the Spider-Man 2 port: SantiBros/SpiderMan2-2004-NX, MIT): libuam (github.com/averne/libuam, deko3d's shader compiler UAM as a library) for the Switch, into
+# build_libuam.sh (0.4.0, from the Spider-Man 2 port: SantiBros/SpiderMan2-2004-NX, MIT): libuam (github.com/averne/libuam, deko3d's shader compiler UAM as a library) for the Switch, into
 # $DEVKITPRO/portlibs/switch. The deko3d GL layer (src/gfx/dk_gles.cpp) compiles the game's shaders with it on the console.
 # devkitPro has no package of it. Needs meson, ninja, bison, flex and Python's mako; and devkitA64 with libnx and
 # deko3d (switch-dev), and devkitPro's meson scripts (dkp-meson-scripts).

@@ -417,7 +417,7 @@ with newlib's limit moving underneath), and a four-thread stress test of `switch
 newlib's malloc (`tools/alloctrace/heaptest/`, also under ThreadSanitizer). On the console:
 handheld only (the developer's Switch Lite has no dock). Docked needs a report.
 
-## deko3d (0.5.0)
+## deko3d (0.4.0)
 
 The Switch build draws with deko3d, the Switch's own graphics API, instead of Mesa's OpenGL ES
 driver. The game and the port keep calling OpenGL ES 2.0; `src/gfx/dk_gles.cpp` answers those calls
@@ -466,7 +466,7 @@ never sent anything more: the port marks deko3d as failed and closes with a mess
 start uses OpenGL for that start. The perf lines in the log add deko3d's memory, draws per frame and
 programs compiled or taken from the cache.
 
-## Updates inside the game (0.5.0)
+## Updates inside the game (0.4.0)
 
 The debug menu's UPDATES page (`src/game/update.cpp`) follows the Spider-Man 2 and Pepperland ports'
 updaters. On a worker thread, when the player asks: the console's network service, sockets and TLS
@@ -485,7 +485,7 @@ title and author and the release's version in its NACP). Only then is the runnin
 homebrew loader start the new `.nro`. Nothing but the `.nro` is touched. On a computer the page talks
 to a local test server (`NFSMW_UPDATE_SERVER`); `tools/tests/update_test.sh` tests the core parts.
 
-## CPU clock Auto (0.5.0)
+## CPU clock Auto (0.4.0)
 
 `src/game/clock_governor.h` picks the CPU clock among the five of Nintendo's performance profiles
 (1020, 1224, 1428, 1581 and 1785 MHz). Every half second it gets the frames, the late ones (over 1.25
@@ -496,7 +496,7 @@ with the CPU far from the budget (the GPU or a load): no change. Eight calm wind
 would still fit in 75% of the budget at the next step down: one step down; a step that had to be
 raised again soon after going down waits twice as long the next time (up to a minute), so it does
 not go back and forth. The loading boost (1785 MHz while the game loads) takes over during loads.
-Each change is a `CPU clock auto` line in the log. Auto is the default from 0.5.0; a `settings.ini`
+Each change is a `CPU clock auto` line in the log. Auto is the default from 0.4.0; a `settings.ini`
 with `cpu_clock=stock` (the old default) moves to it.
 
 ## Achievements (0.4.0)
@@ -1029,12 +1029,12 @@ Notes:
 
 The port finds its files in the folder it was started from, so the folder and the `.nro`
 can be renamed or moved. `settings.ini`, `logs/`, `cache/` and `save/` are created at the first start.
-Since 0.5.0 the layout follows the Spider-Man 2 and Pepperland ports' (`src/game/paths.h`): one
+Since 0.4.0 the layout follows the Spider-Man 2 and Pepperland ports' (`src/game/paths.h`): one
 `.nro` name for every version, everything to back up in `save/` (the career, the game's settings,
 the save states, the achievements), the logs in `logs/` (this start's and the two before it,
 rotated by `paths::rotate_logs()` before the log opens, so a crashed start's log survives the next
 start), and nothing the port does not use: the release no longer ships the `source/` copy or
-`prepare_sd.py`, and the first start of 0.5.0 removes them from an older folder when they are the
+`prepare_sd.py`, and the first start of 0.4.0 removes them from an older folder when they are the
 port's own (`source/` only with the port's own `CMakeLists.txt`, `paths.cpp` and `gles.cpp` in it;
 `sd:/prepare_sd.py` only with the script's own header), with the old versioned `.nro`. A
 `<name>.nro.new` left by an update that was cut off is removed too.

@@ -1,4 +1,4 @@
-// The parts of the in-game updater (game/update.cpp, 0.5.0) that are not the
+// The parts of the in-game updater (game/update.cpp, 0.4.0) that are not the
 // Switch's own, so they are tested on a computer too (tools/tests/update_test.cpp):
 // HTTP over a byte stream, GitHub's list of releases, versions, SHA-256, and the
 // checks that a downloaded .nro is this port's, of the release's version.
@@ -39,7 +39,7 @@ int CompareVersions(const std::string& a, const std::string& b);
 // A release of the port with its .nro (the asset NFSMostWanted2012-<version>.nro).
 struct Release {
     std::string version;    // from the asset's name; the release's tag names it too
-    std::string tag;        // "v0.5.0"
+    std::string tag;        // "v0.4.0"
     std::string name;       // the release's title
     std::string notes;      // its description, as plain text
     std::string url;        // the .nro's browser_download_url

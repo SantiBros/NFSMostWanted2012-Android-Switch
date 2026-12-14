@@ -20,7 +20,7 @@ enum Vibration : int { kVibrationOff = 0, kVibrationLow, kVibrationNormal, kVibr
 enum Api : int { kApiOpenGL = 0, kApiDeko3d = 1 };  // as platform::GraphicsApi
 // Clock settings, in kHz. Special values:
 constexpr int kClockStock = 0;  // whatever the console's own profile uses
-// GPU: 460.8 MHz handheld, stock docked. CPU (0.5.0): the lowest CPU clock that
+// GPU: 460.8 MHz handheld, stock docked. CPU (0.4.0): the lowest CPU clock that
 // holds the frame rate, raised and lowered while the game runs (game/clock_governor.h).
 constexpr int kClockAuto = -1;
 
@@ -35,7 +35,7 @@ struct Values {
     bool vsync = true;
     int scene_scale = 100;   // 3D scene resolution in % of the screen (50-100)
     int quality = kQualityMedium;
-    // Switch clocks. CPU: auto by default (0.5.0): the console's own 1020 MHz
+    // Switch clocks. CPU: auto by default (0.4.0): the console's own 1020 MHz
     // while that holds 30 FPS, one step up only while it does not, back down
     // when the game no longer needs it. Fixed clocks are there for anyone who
     // wants them.
@@ -66,7 +66,7 @@ struct Values {
     int custom_music = 1;
     // 0.4.0: a notice when an achievement unlocks (game/achievements.h).
     bool achievement_notices = true;
-    // 0.5.0: the graphics API (platform::GraphicsApi): deko3d, the Switch's own, or OpenGL through Mesa. A start
+    // 0.4.0: the graphics API (platform::GraphicsApi): deko3d, the Switch's own, or OpenGL through Mesa. A start
     // on deko3d that stops before the game has drawn for half a minute, or a GPU error, sets deko3d_failed: OpenGL
     // from the next start until deko3d is chosen again (debug menu). Takes effect at start-up.
     int graphics_api = kApiDeko3d;

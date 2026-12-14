@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
     LOGI("NFS Most Wanted 2012 loader %s starting (folder: %s)", NFSMW_VERSION, game::paths::root().c_str());
     if (const std::string sys = platform::system_info(); !sys.empty()) LOGI("%s", sys.c_str());
     game::paths::prepare();  // tidy up an older folder layout, create game/ and save/
-    game::update::init();    // the debug menu's UPDATES page (0.5.0)
+    game::update::init();    // the debug menu's UPDATES page (0.4.0)
     // First start: set the game up from the player's APK (in game/) when the
     // libraries, assets or OBB are missing, then start again on a clean screen.
     bool after_setup = false;
@@ -285,7 +285,7 @@ int main(int argc, char** argv) {
     if (!std::getenv("NFSMW_NO_AUDIO")) game::audio::start();  // FMODAudioDevice.start() in onResume
 
     // GL thread: surface callbacks
-    game::graphics_api::choose();  // deko3d, or OpenGL (0.5.0)
+    game::graphics_api::choose();  // deko3d, or OpenGL (0.4.0)
     if (!platform::gl_init(S.width, S.height)) fatal("could not create an OpenGL ES 2 context");
     game::graphics_api::started();
     game::perf::init(S.width, S.height);  // vsync / frame limit, clocks, 3D resolution

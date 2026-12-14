@@ -116,9 +116,9 @@ start the port puts the game's icon (taken from your APK, it is never shipped wi
 the title "NFS Most Wanted 2012" into the `.nro`, and the forwarder copies both from there. A
 forwarder made earlier shows the port's plain icon until you make it again.
 
-From 0.5.0 on the `.nro` has one name for every version (`NFSMostWanted2012.nro`), so **a forwarder
-keeps working after updates**. A forwarder made for 0.4.0 or earlier (`NFSMostWanted2012-<version>.nro`)
-has to be made once more, after 0.5.0 has started once.
+From 0.4.0 on the `.nro` has one name for every version (`NFSMostWanted2012.nro`), so **a forwarder
+keeps working after updates**. A forwarder made for 0.3.2 or earlier (`NFSMostWanted2012-<version>.nro`)
+has to be made once more, after 0.4.0 has started once.
 
 The game runs at **1280×720** in handheld mode and **1920×1080** when docked. Since 0.3.0 you can
 dock or undock while playing: the port switches to the new resolution right away (with a short
@@ -152,10 +152,10 @@ sd:/switch/NFSMostWanted2012/
 The folder and the `.nro` can be renamed or moved: the port always uses the folder it was started
 from. `save/`, `cache/`, `logs/` and `settings.ini` are made by the port at its first start.
 
-0.5.0 tidied the folder like the Spider-Man 2 and Pepperland ports' (one `.nro` name, everything to
+0.4.0 tidied the folder like the Spider-Man 2 and Pepperland ports' (one `.nro` name, everything to
 back up in `save/`, the logs in `logs/`). Its first start does it to an older folder by itself: it
-moves `states/` and `achievements.txt` into `save/` and the log into `logs/`, and removes the old
-versioned `.nro`, the `source/` copy of the source code that 0.2.5 to 0.4.0 shipped, and the
+moves the log into `logs/`, and removes the old
+versioned `.nro`, the `source/` copy of the source code that 0.2.5 to 0.3.2 shipped, and the
 `prepare_sd.py` their zip put at the root of the SD card (each only when it is the port's own).
 
 ## Your own songs
@@ -178,7 +178,7 @@ isn't really MP3 or FLAC, or is damaged or cut short, is left out, and the log s
 
 ## Updating
 
-**Inside the game** (0.5.0 and later; the console must be online):
+**Inside the game** (0.4.0 and later; the console must be online):
 
 1. Open the debug menu (**ZL + ZR + −**) and go to **UPDATES** with **L / R** (or tap the tab).
 2. **Check for updates** (A) asks GitHub for the newest release of the port. A newer one shows its
@@ -195,14 +195,14 @@ Only the `.nro` is replaced: `game/`, `save/`, `music/`, `cache/`, `logs/` and `
 To go back, delete `NFSMostWanted2012.nro` and rename `NFSMostWanted2012.nro.old` to
 `NFSMostWanted2012.nro`.
 
-**By hand** (and to get 0.5.0 itself, as 0.4.0 and earlier have no updater):
+**By hand** (and to get 0.4.0 itself, as 0.3.2 and earlier have no updater):
 
 1. Copy the `switch` folder of the new release onto the SD card, as when installing. `game/`,
    `save/` and `settings.ini` are kept.
 2. The new version removes the `.nro` of older versions in its folder the first time it starts
    (never a newer one).
-3. If you use a forwarder made for 0.4.0 or earlier, make it again after the new version's first
-   start (once: from 0.5.0 on the name stays).
+3. If you use a forwarder made for 0.3.2 or earlier, make it again after the new version's first
+   start (once: from 0.4.0 on the name stays).
 
 **Coming from 0.1.0 to 0.2.0** (folder `switch/NFSMostWanted/`) or from a test version
 (`switch/nfsmw/`): just copy the new `switch` folder and start **NFS Most Wanted 2012 Loader**. The
@@ -225,7 +225,7 @@ own settings (language, accepted agreement) are in `save/settings/`. Your achiev
 
 ## Optional: the PC script
 
-`tools/prepare_sd.py` (in this repository since 0.5.0, no longer in the release zip; needs Python 3) does the first-start setup on a computer
+`tools/prepare_sd.py` (in this repository since 0.4.0, no longer in the release zip; needs Python 3) does the first-start setup on a computer
 instead, before the SD card goes into the console. It can also give the port **the game's own
 icon** from your APK, so the Homebrew Menu shows the Need for Speed icon (needs
 `pip install pillow`). The released `.nro` never contains EA's artwork.
@@ -254,9 +254,9 @@ The script checks your files and says what it did: `libapp.so sha256 a73dcc17...
 | **The game closes right after it starts** | Update to 0.2.8 or later: it fixes a crash at start-up that happened on some consoles. If it still closes, look at the end of `logs/log.txt`: since 0.2.8 a `CRASH` section, or a line marked `E/`, says what happened. Make sure you started in title-takeover mode (**R + a game**). Then please [report](#reporting-a-bug) it with the log. |
 | **After a long session, a car doesn't appear in the garage and then a race stays black** | Update to 0.3.1 or later. Up to 0.3.0 the port ran out of threads after about 90 car and race loads (about an hour of play, sooner when browsing many cars); the log then shows `pthread_create failed`. |
 | **The game crashes or the screen stays black** | In `settings.ini`, try `direct_memory=off`, then `gl_thread=off` (one at a time; each takes effect at the next start). |
-| **The game crashes, the screen stays black or the picture looks wrong (0.5.0)** | Start the port while holding **ZL**: it then draws with OpenGL instead of deko3d. If that helps, choose OpenGL in the debug menu (GRAPHICS, *Graphics API*) and please open an issue with `logs/log.txt`. A start on deko3d that stops in its first half minute makes the next start use OpenGL by itself (debug menu, INFORMATION, *Graphics* says so). |
+| **The game crashes, the screen stays black or the picture looks wrong (0.4.0)** | Start the port while holding **ZL**: it then draws with OpenGL instead of deko3d. If that helps, choose OpenGL in the debug menu (GRAPHICS, *Graphics API*) and please open an issue with `logs/log.txt`. A start on deko3d that stops in its first half minute makes the next start use OpenGL by itself (debug menu, INFORMATION, *Graphics* says so). |
 | **The update didn't work** | The UPDATES page says why (no internet, GitHub's limit of requests for an hour, a full SD card...). Nothing was changed: try again later, or copy the new release zip onto the SD card by hand. |
-| **Low frame rate** | Open the debug menu (ZL + ZR + Minus) and set *Frame-rate counter: full*. `logs/log.txt` gets a `perf:` line every 10 seconds that ends by naming what holds the frame rate back (game code, graphics driver or GPU). With the CPU clock on *Auto* (the default since 0.5.0) the port raises it by itself while the game code needs it, and writes a `CPU clock auto` line each time; when the GPU holds it back, a higher GPU clock helps. |
+| **Low frame rate** | Open the debug menu (ZL + ZR + Minus) and set *Frame-rate counter: full*. `logs/log.txt` gets a `perf:` line every 10 seconds that ends by naming what holds the frame rate back (game code, graphics driver or GPU). With the CPU clock on *Auto* (the default since 0.4.0) the port raises it by itself while the game code needs it, and writes a `CPU clock auto` line each time; when the GPU holds it back, a higher GPU clock helps. |
 | **Short stutters although the counter shows 30** | The `perf:` lines in `logs/log.txt` count them ("hitches") and show how long the game waited for the SD card ("game waited"). Please [report](#reporting-a-bug) them with the log. A slow or nearly full SD card makes them worse. |
 | **Loading is slow** | The first start after installing (or after deleting `cache/`) is the slowest: from the second start on, the port translates the game's code ahead of time (the JIT cache, in `cache/`). the log has a line `thread ... finished after ...` for each loading screen; please include it in a report. |
 | **The sound crackles** | Lower *Sound volume* in the debug menu (ZL + ZR + Minus). 70% is the default; 100% is the game's full mix, which is cut off at loud moments. If the sound breaks up instead, the log counts the "dropouts": please report it. |

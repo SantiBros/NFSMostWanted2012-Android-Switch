@@ -26,7 +26,7 @@ cmake --build build-switch -j
 The result is `build-switch/NFSMostWanted2012.nro`. Copy it to `sd:/switch/NFSMostWanted2012/` (or
 pack a release with `tools/make_release.py`).
 
-**deko3d and libuam (0.5.0).** The Switch build draws with deko3d (devkitPro's `deko3d` package,
+**deko3d and libuam (0.4.0).** The Switch build draws with deko3d (devkitPro's `deko3d` package,
 `dkp-pacman -S deko3d`) and compiles the game's shaders on the console with libuam, deko3d's shader
 compiler, which devkitPro has no package of. `bash tools/build_libuam.sh` builds it once (a fixed
 commit of [averne/libuam](https://github.com/averne/libuam)) into `$DEVKITPRO/portlibs/switch`; it
@@ -143,7 +143,7 @@ NFSMostWanted2012-<version>.nro     the same .nro on its own: what the in-game u
 NFSMostWanted2012-<version>-symbols.elf   the build's symbols
 ```
 
-`save/`, `cache/`, `logs/` and `settings.ini` are made by the port at its first start. Since 0.5.0
+`save/`, `cache/`, `logs/` and `settings.ini` are made by the port at its first start. Since 0.4.0
 the zip has no `source/` copy (the source is on GitHub and in the release's "Source code" archives)
 and no `prepare_sd.py` (it is in `tools/`).
 

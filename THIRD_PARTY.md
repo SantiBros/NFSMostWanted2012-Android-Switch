@@ -16,8 +16,8 @@ release zip's `LICENSES.txt` has the full license text of everything that goes i
 | [stb](https://github.com/nothings/stb) (`stb_truetype`, `stb_image`) | Font rendering; unpacking the APK at the first start | MIT or public domain | `external/stb/LICENSE` |
 | [zlib](https://zlib.net) (`inffast.c` 1.2.8, adapted in `src/game/native.cpp`) | Decompressing the game data natively | zlib | `res/licenses/zlib.txt` |
 | [libnx](https://github.com/switchbrew/libnx) | Nintendo Switch homebrew library | ISC | `res/licenses/libnx.txt` |
-| [deko3d](https://github.com/devkitPro/deko3d) | The Switch's graphics API the port draws with (0.5.0; `src/gfx/dk_gles.cpp`) | zlib | `res/licenses/deko3d.txt` |
-| UAM (by fincs), as the library [libuam](https://github.com/averne/libuam) (by averne) | deko3d's shader compiler: compiles the game's shaders on the console (0.5.0; `tools/build_libuam.sh`) | zlib; the parts it imports from Mesa MIT | `res/licenses/libuam.txt` |
+| [deko3d](https://github.com/devkitPro/deko3d) | The Switch's graphics API the port draws with (0.4.0; `src/gfx/dk_gles.cpp`) | zlib | `res/licenses/deko3d.txt` |
+| UAM (by fincs), as the library [libuam](https://github.com/averne/libuam) (by averne) | deko3d's shader compiler: compiles the game's shaders on the console (0.4.0; `tools/build_libuam.sh`) | zlib; the parts it imports from Mesa MIT | `res/licenses/libuam.txt` |
 | [Mesa](https://mesa3d.org) (switch-mesa) | OpenGL ES driver: the backup graphics API | MIT | `res/licenses/mesa.txt` |
 | libdrm_nouveau | GPU interface for Mesa | MIT | `res/licenses/libdrm_nouveau.txt` |
 | [newlib](https://sourceware.org/newlib/) (devkitA64) | C library | BSD-style, several authors | `res/licenses/newlib.txt` |

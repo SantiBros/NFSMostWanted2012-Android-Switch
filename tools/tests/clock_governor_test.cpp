@@ -1,4 +1,4 @@
-// Tests for src/game/clock_governor.h (the CPU clock "Auto", 0.5.0) with made-up scenes: how much CPU work a frame
+// Tests for src/game/clock_governor.h (the CPU clock "Auto", 0.4.0) with made-up scenes: how much CPU work a frame
 // needs at 1020 MHz, the work shrinking with the clock as the game's does.
 // Build and run on a PC:
 //   g++ -O2 -std=c++17 -I src tools/tests/clock_governor_test.cpp -o /tmp/clock_governor_test && /tmp/clock_governor_test

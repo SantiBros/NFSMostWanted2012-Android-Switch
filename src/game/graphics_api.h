@@ -1,4 +1,4 @@
-// The graphics API the port draws with (0.5.0): deko3d, the Switch's own, or
+// The graphics API the port draws with (0.4.0): deko3d, the Switch's own, or
 // OpenGL through Mesa, the backup (platform::gl_choose / gl_init).
 //
 // deko3d is the default. OpenGL is used instead:

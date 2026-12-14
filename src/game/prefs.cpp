@@ -174,7 +174,7 @@ void save() {
                  "achievement_notices=%s\n"
                  "\n"
                  "# Graphics API: deko3d (the Switch's own; less CPU work per frame) or opengl\n"
-                 "# (Mesa, the port's API before 0.5.0). Hold ZL while the port starts for OpenGL\n"
+                 "# (Mesa, the port's API up to 0.3.2). Hold ZL while the port starts for OpenGL\n"
                  "# that time only (next start).\n"
                  "graphics_api=%s\n"
                  "# yes when a start on deko3d stopped before the game had drawn for half a minute,\n"
@@ -211,7 +211,7 @@ void load() {
         return;
     }
     bool has_perf = false, has_sound = false, has_jit = false, has_boost = false, has_gfx = false, has_032 = false,
-         has_040 = false, has_050 = false;
+         has_040 = false, has_api = false;
     char line[256];
     while (std::fgets(line, sizeof line, f)) {
         char key[64] = {}, val[64] = {};
@@ -253,7 +253,7 @@ void load() {
         else if (!std::strcmp(key, "achievement_notices")) v.achievement_notices = parse_bool(val);
         else if (!std::strcmp(key, "graphics_api")) {
             v.graphics_api = !std::strcmp(val, "opengl") || !std::strcmp(val, "gl") ? kApiOpenGL : kApiDeko3d;
-            has_050 = true;
+            has_api = true;
         }
         else if (!std::strcmp(key, "deko3d_failed")) v.deko3d_failed = parse_bool(val);
         else if (!std::strcmp(key, "gl_thread")) v.gl_thread = parse_bool(val);
@@ -267,12 +267,12 @@ void load() {
     v.cpu_khz = snap(v.cpu_khz, {1020000, 1224000, 1428000, 1581000, 1785000});
     v.gpu_khz = snap(v.gpu_khz, {307200, 384000, 460800, 614400, 768000});
     v.mem_khz = snap(v.mem_khz, {1331200, 1600000});
-    if (!has_050 && v.cpu_khz == kClockStock) {
-        // stock was the default before 0.5.0: auto starts there and goes higher only when the game needs it
+    if (!has_api && v.cpu_khz == kClockStock) {
+        // stock was the default up to 0.3.2: auto starts there and goes higher only when the game needs it
         v.cpu_khz = kClockAuto;
-        LOGI("settings: CPU clock stock -> auto (0.5.0's default; a fixed clock can still be chosen)");
+        LOGI("settings: CPU clock stock -> auto (0.4.0's default; a fixed clock can still be chosen)");
     }
-    if (!has_perf || !has_sound || !has_jit || !has_boost || !has_gfx || !has_032 || !has_040 || !has_050) save();  // older file: add the settings it does not have yet
+    if (!has_perf || !has_sound || !has_jit || !has_boost || !has_gfx || !has_032 || !has_040 || !has_api) save();  // older file: add the settings it does not have yet
     g_startup = v;
     LOGI("settings: fps limit %s, vsync %s, 3D resolution %d%%, quality %s, clocks cpu %s gpu %s mem %s, loading boost "
          "%s, anisotropic filtering %s, anti-aliasing %s, phone effects %s, vibration %s, custom music %s, graphics %s%s",

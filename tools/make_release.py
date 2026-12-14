@@ -17,7 +17,7 @@ The version comes from NFSMW_VERSION in CMakeLists.txt. Three files go to dist/:
                                        downloads (debug menu, UPDATES)
   NFSMostWanted2012-<version>-symbols.elf   the build's symbols, for crash reports
 
-Since 0.5.0 the zip has no source/ copy (the source is on GitHub, and in the release's
+Since 0.4.0 the zip has no source/ copy (the source is on GitHub, and in the release's
 "Source code" archives) and no prepare_sd.py (tools/prepare_sd.py in the repository).
 """
 import argparse
@@ -62,8 +62,8 @@ COMPONENTS = [
      "MIT or public domain", "external/stb/LICENSE"),
     ("zlib (inffast.c, adapted)", "decompressing the game data natively", "zlib", "res/licenses/zlib.txt"),
     ("libnx", "Nintendo Switch homebrew library", "ISC", "res/licenses/libnx.txt"),
-    ("deko3d", "the Switch's graphics API the port draws with (0.5.0)", "zlib", "res/licenses/deko3d.txt"),
-    ("UAM / libuam", "deko3d's shader compiler, built into the port (0.5.0)", "zlib; its Mesa parts MIT",
+    ("deko3d", "the Switch's graphics API the port draws with (0.4.0)", "zlib", "res/licenses/deko3d.txt"),
+    ("UAM / libuam", "deko3d's shader compiler, built into the port (0.4.0)", "zlib; its Mesa parts MIT",
      "res/licenses/libuam.txt"),
     ("Mesa", "OpenGL ES driver (switch-mesa), the backup graphics API", "MIT", "res/licenses/mesa.txt"),
     ("libdrm_nouveau", "GPU interface for Mesa", "MIT", "res/licenses/libdrm_nouveau.txt"),

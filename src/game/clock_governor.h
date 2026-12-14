@@ -1,4 +1,4 @@
-// The CPU clock "Auto" (0.5.0): the lowest of the console's CPU clocks that
+// The CPU clock "Auto" (0.4.0): the lowest of the console's CPU clocks that
 // holds the frame rate, found while the game runs instead of a fixed overclock.
 //
 // Every half second perf.cpp hands over what the frames of that half second

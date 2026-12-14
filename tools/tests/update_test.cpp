@@ -98,10 +98,10 @@ int main(int argc, char** argv) {
     const std::string nro = argv[3];
 
     // versions
-    Check(CompareVersions("0.5.0", "0.4.0") > 0, "0.5.0 is newer than 0.4.0");
+    Check(CompareVersions("0.4.1", "0.4.0") > 0, "0.4.1 is newer than 0.4.0");
     Check(CompareVersions("0.4.10", "0.4.9") > 0, "0.4.10 is newer than 0.4.9");
-    Check(CompareVersions("v0.5.0", "0.5.0") == 0, "the tag v0.5.0 names 0.5.0");
-    Check(CompareVersions("0.5", "0.5.0") == 0, "0.5 is 0.5.0");
+    Check(CompareVersions("v0.4.0", "0.4.0") == 0, "the tag v0.4.0 names 0.4.0");
+    Check(CompareVersions("0.4", "0.4.0") == 0, "0.4 is 0.4.0");
     Check(CompareVersions("0.3.2", "0.4.0") < 0, "0.3.2 is older than 0.4.0");
 
     // SHA-256 (FIPS 180-2's examples)
@@ -122,27 +122,27 @@ int main(int argc, char** argv) {
     {
         const std::string d1 = std::string(64, 'a'), d2 = std::string(64, 'b');
         const std::string json =
-            "[{\"tag_name\":\"v0.9.0\",\"draft\":true,\"prerelease\":false,\"name\":\"draft\",\"body\":\"\",\"assets\":[" +
-            Asset("NFSMostWanted2012-0.9.0.nro", 100, d1, "v0.9.0") + "]}," +
-            "{\"tag_name\":\"v0.8.0\",\"draft\":false,\"prerelease\":true,\"name\":\"beta\",\"body\":\"\",\"assets\":[" +
-            Asset("NFSMostWanted2012-0.8.0.nro", 100, d1, "v0.8.0") + "]}," +
-            "{\"tag_name\":\"v0.7.0\",\"draft\":false,\"prerelease\":false,\"name\":\"wrong file\",\"body\":\"\",\"assets\":[" +
-            Asset("NFSMostWanted2012-0.6.9.nro", 100, d1, "v0.7.0") + "]}," +
-            "{\"tag_name\":\"v0.6.0\",\"draft\":false,\"prerelease\":false,\"name\":\"0.6.0 \\u2014 deko3d\","
-            "\"html_url\":\"https://github.com/x/y/releases/tag/v0.6.0\",\"body\":\"## What's new\\r\\n- **deko3d** draws "
+            "[{\"tag_name\":\"v0.4.9\",\"draft\":true,\"prerelease\":false,\"name\":\"draft\",\"body\":\"\",\"assets\":[" +
+            Asset("NFSMostWanted2012-0.4.9.nro", 100, d1, "v0.4.9") + "]}," +
+            "{\"tag_name\":\"v0.4.8\",\"draft\":false,\"prerelease\":true,\"name\":\"beta\",\"body\":\"\",\"assets\":[" +
+            Asset("NFSMostWanted2012-0.4.8.nro", 100, d1, "v0.4.8") + "]}," +
+            "{\"tag_name\":\"v0.4.7\",\"draft\":false,\"prerelease\":false,\"name\":\"wrong file\",\"body\":\"\",\"assets\":[" +
+            Asset("NFSMostWanted2012-0.4.65.nro", 100, d1, "v0.4.7") + "]}," +
+            "{\"tag_name\":\"v0.4.6\",\"draft\":false,\"prerelease\":false,\"name\":\"0.4.6 \\u2014 deko3d\","
+            "\"html_url\":\"https://github.com/x/y/releases/tag/v0.4.6\",\"body\":\"## What's new\\r\\n- **deko3d** draws "
             "the game\\r\\n| file | SHA-256 |\\r\\n\",\"assets\":[" +
-            Asset("NFSMostWanted2012-0.6.0.zip", 5000, "", "v0.6.0") + "," + Asset("NFSMostWanted2012-0.6.0.nro", 1234, d2, "v0.6.0") +
-            "]}," + "{\"tag_name\":\"v0.5.0\",\"draft\":false,\"prerelease\":false,\"name\":\"old\",\"body\":\"| NFSMostWanted2012-0.5.0.nro | `" +
-            d1 + "` |\",\"assets\":[" + Asset("NFSMostWanted2012-0.5.0.nro", 99, "", "v0.5.0") + "]}]";
+            Asset("NFSMostWanted2012-0.4.6.zip", 5000, "", "v0.4.6") + "," + Asset("NFSMostWanted2012-0.4.6.nro", 1234, d2, "v0.4.6") +
+            "]}," + "{\"tag_name\":\"v0.4.5\",\"draft\":false,\"prerelease\":false,\"name\":\"old\",\"body\":\"| NFSMostWanted2012-0.4.5.nro | `" +
+            d1 + "` |\",\"assets\":[" + Asset("NFSMostWanted2012-0.4.5.nro", 99, "", "v0.4.5") + "]}]";
         Release r;
         std::string error;
         Check(NewestRelease(json, r, error), "a release is found in a made-up list");
-        Check(r.version == "0.6.0", "the newest real release is 0.6.0, not a draft, a pre-release or a mismatched file (" + r.version + ")");
+        Check(r.version == "0.4.6", "the newest real release is 0.4.6, not a draft, a pre-release or a mismatched file (" + r.version + ")");
         Check(r.size == 1234 && r.sha256 == d2, "its .nro's size and the SHA-256 from GitHub's digest");
-        Check(r.name == "0.6.0 \xe2\x80\x94 deko3d", "its title, with a \\u escape");
-        Check(r.url.find("/v0.6.0/NFSMostWanted2012-0.6.0.nro") != std::string::npos, "its download link");
-        const std::string only_old = "[{\"tag_name\":\"0.5.0\",\"draft\":false,\"prerelease\":false,\"body\":\"| NFSMostWanted2012-0.5.0.nro | `" +
-                                     d1 + "` |\",\"assets\":[" + Asset("NFSMostWanted2012-0.5.0.nro", 99, "", "0.5.0") + "]}]";
+        Check(r.name == "0.4.6 \xe2\x80\x94 deko3d", "its title, with a \\u escape");
+        Check(r.url.find("/v0.4.6/NFSMostWanted2012-0.4.6.nro") != std::string::npos, "its download link");
+        const std::string only_old = "[{\"tag_name\":\"0.4.5\",\"draft\":false,\"prerelease\":false,\"body\":\"| NFSMostWanted2012-0.4.5.nro | `" +
+                                     d1 + "` |\",\"assets\":[" + Asset("NFSMostWanted2012-0.4.5.nro", 99, "", "0.4.5") + "]}]";
         Check(NewestRelease(only_old, r, error) && r.sha256 == d1, "without a digest, the SHA-256 the description lists");
         bool ok = !NewestRelease("[]", r, error);
         Check(ok, "no release in an empty list: " + error);
@@ -182,7 +182,7 @@ int main(int argc, char** argv) {
         Check(Download("/sized", got, error, &total) && got == served && total == int64_t(served.size()), "a sized answer");
         Check(Download("/chunked", got, error) && got == served, "a chunked answer");
         g_hosts.clear();
-        Check(Download("/download/v0.6.0/NFSMostWanted2012-0.6.0.nro", got, error) && got == served,
+        Check(Download("/download/v0.4.6/NFSMostWanted2012-0.4.6.nro", got, error) && got == served,
               "a release download redirected to another host");
         Check(g_hosts.size() == 2 && g_hosts[1] == "release-assets.example.test", "the redirect's host is asked");
         Check(Download("/redirect-relative", got, error) && got == served, "a relative redirect");

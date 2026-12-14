@@ -28,7 +28,7 @@ folder, and race through Fairhaven, handheld or docked.
 **Thank you, racers! 🏁**<br>
 The port has now been downloaded **more than 2,000 times**, twice the 1,000 we celebrated only a few
 releases ago. Every log, every test on another console, every photo of a bug and every share made
-the next version better, and 0.5.0 is built on them.
+the next version better, and 0.4.0 is built on them.
 
 If you're enjoying the port, a ⭐ on this repository helps more players find it. And if something
 breaks, open an [issue](../../issues) with your logs (`logs/log.txt`): that's where the next fix begins.<br>
@@ -45,21 +45,29 @@ breaks, open an [issue](../../issues) with your logs (`logs/log.txt`): that's wh
 > Wii U or iOS versions of Most Wanted (2012) don't work.
 
 > [!TIP]
-> **New in 0.5.0**
+> **New in 0.4.0**
+> - **Achievements**: 37 of the port's own, each with its own icon, in **Options → ACHIEVEMENTS**,
+>   with progress bars and a notice when one unlocks.
+> - **Save states**: in a race, **pause → SAVE STATES**. Six slots with a picture: save the race at
+>   any moment and load it again. Your career save is never touched.
+> - **Your own songs**: MP3 or FLAC files in a `music` folder play in the races with the game's
+>   songs (or instead of them), and show in the pause menu's song box.
+> - **Docked map fix, for real**: the actual cause of the map that stopped loading after a few
+>   events docked ([#1](../../issues/1)) was found and fixed.
 > - **deko3d**: the game is drawn with the Switch's own graphics API instead of Mesa's OpenGL driver,
 >   for less CPU work on every frame. OpenGL stays as the automatic backup (and **ZL** held at start
 >   chooses it for one start).
+> - **CPU clock Auto**: the console's own 1020 MHz while that holds 30 FPS, a step higher only while
+>   the game needs it, so no more fixed overclock just in case.
 > - **Updates inside the game**: debug menu → **UPDATES**. It finds the newest release here on
 >   GitHub, shows what's new, downloads it with its progress, checks it and installs it. Your saves
 >   and settings stay; if anything goes wrong, nothing is changed.
-> - **CPU clock Auto**: the console's own 1020 MHz while that holds 30 FPS, a step higher only while
->   the game needs it, so no more fixed overclock just in case.
 > - **A tidier folder**, like the Spider-Man 2 and Pepperland ports: one `NFSMostWanted2012.nro` for
 >   every version (forwarders keep working after updates), everything to back up in `save/`, the
 >   logs in `logs/`. The first start tidies your folder by itself.
 >
-> 0.4.0 brought achievements, save states, your own songs and the real fix for the docked map
-> ([#1](../../issues/1)). All the details are in the [changelog](CHANGELOG.md).
+> 0.3.2 brought vibration, all 11 languages and your game's icon. All the details are in the
+> [changelog](CHANGELOG.md).
 
 ## Screenshots
 
@@ -202,7 +210,7 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
 <img src="docs/images/install-steps.png" alt="Install in 4 steps: download the zip, copy the switch folder to the SD card, add your APK and OBB to the game folder, start with R + any game" width="100%">
 
 1. **Download.** On the [Releases](../../releases) page, under **Assets**, download
-   `NFSMostWanted2012-0.5.0.zip` (not the `.nro` or `-symbols.elf` files, and not "Source code",
+   `NFSMostWanted2012-0.4.0.zip` (not the `.nro` or `-symbols.elf` files, and not "Source code",
    which is only for developers) and unzip it on your computer.
 2. **Copy to the SD card.** Copy the `switch` folder from the zip to the root of your SD card.
 3. **Add your game.** Copy your APK and your OBB into `switch/NFSMostWanted2012/game/`. Don't unzip or
@@ -247,17 +255,17 @@ The [full install guide](docs/INSTALL.md) covers updating, backups, the optional
 
 ### Updating
 
-**From 0.5.0 on, inside the game:** open the debug menu (**ZL + ZR + −**), go to **UPDATES** with
+**From 0.4.0 on, inside the game:** open the debug menu (**ZL + ZR + −**), go to **UPDATES** with
 **L / R**, and press **A** on *Check for updates*. When a newer version is out it shows what's new;
 **A** downloads and installs it (with a progress bar, and checks that the file is the release's own),
 and **A** again restarts the port with it. Only the `.nro` is replaced, the old one is kept as
 `NFSMostWanted2012.nro.old`, and your saves and settings stay. The console needs to be online.
 
-**By hand** (and to get 0.5.0 itself): copy the `switch` folder of the new release over the old one.
-`game/`, `save/` and your settings are kept. The first start of 0.5.0 tidies an older folder by itself
-(it moves your save states and achievements into `save/` and the log into `logs/`, and removes the old
-versioned `.nro` and the `source/` copy). A forwarder made for an older version has to be made once
-more; from 0.5.0 on the `.nro` keeps its name, so forwarders keep working after updates.
+**By hand** (and to get 0.4.0 itself, as 0.3.2 and earlier have no updater): copy the `switch` folder
+of the new release over the old one. `game/`, `save/` and your settings are kept. The first start of
+0.4.0 tidies an older folder by itself (it moves the log into `logs/`, and removes the old versioned
+`.nro` and the `source/` copy). A forwarder made for 0.3.2 or earlier has to be made once more; from
+0.4.0 on the `.nro` keeps its name, so forwarders keep working after updates.
 
 ## Controls
 
@@ -328,7 +336,7 @@ in `settings.ini`.
 | Saves (kept across updates) | ✅ Works |
 | 720p handheld / 1080p docked | ✅ Works |
 | Docking and undocking while you play | 🧪 New in 0.3.0: the resolution follows at once. Feedback welcome |
-| Frame rate | ⚠️ Still being tuned on real hardware: the game targets 30 fps, and busy races can drop below that at stock clocks. 0.5.0's deko3d takes the graphics driver's work off the CPU, and the CPU clock Auto raises the clock only while the game needs it. 0.2.6 and 0.2.7 remove the main causes of short stutters found so far. |
+| Frame rate | ⚠️ Still being tuned on real hardware: the game targets 30 fps, and busy races can drop below that at stock clocks. 0.4.0's deko3d takes the graphics driver's work off the CPU, and the CPU clock Auto raises the clock only while the game needs it. 0.2.6 and 0.2.7 remove the main causes of short stutters found so far. |
 | Loading | ✅ Faster since 0.2.7, most of all from the second start on (the JIT cache). 🧪 0.3.1 adds the CPU boost while loading: not yet measured on a console |
 | Phone effects, anti-aliasing, anisotropic filtering | 🧪 New in 0.3.1: working on the PC test build, not yet tried on a console |
 | Vibration | 🧪 New in 0.3.2: crashes checked on the PC test build; how it feels on each controller still to be confirmed |
@@ -338,9 +346,9 @@ in `settings.ini`.
 | Achievements | 🧪 New in 0.4.0: working on the PC test build |
 | Save states | 🧪 New in 0.4.0: working on the PC test build, also after closing and reopening the game |
 | Your own songs (MP3, FLAC) | 🧪 New in 0.4.0: working on the PC test build |
-| deko3d graphics | 🧪 New in 0.5.0: every game shader the PC test build met compiles for deko3d, but deko3d itself only runs on a console and is not yet confirmed on one. If it fails, the port goes back to OpenGL by itself (or hold **ZL** at start) |
-| Updates inside the game | 🧪 New in 0.5.0: tested end to end on the PC against a local server (check, download, SHA-256, install, restart; a wrong file changes nothing). The Switch's network part is the Spider-Man 2 port's |
-| CPU clock Auto | 🧪 New in 0.5.0: checked with simulated scenes on the PC; the clocks it settles on are to be confirmed on a console (each change is in the log) |
+| deko3d graphics | 🧪 New in 0.4.0: every game shader the PC test build met compiles for deko3d, but deko3d itself only runs on a console and is not yet confirmed on one. If it fails, the port goes back to OpenGL by itself (or hold **ZL** at start) |
+| Updates inside the game | 🧪 New in 0.4.0: tested end to end on the PC against a local server (check, download, SHA-256, install, restart; a wrong file changes nothing). The Switch's network part is the Spider-Man 2 port's |
+| CPU clock Auto | 🧪 New in 0.4.0: checked with simulated scenes on the PC; the clocks it settles on are to be confirmed on a console (each change is in the log) |
 | Gyro steering, custom clocks | 🧪 New, not yet confirmed on many consoles: feedback welcome |
 | Online features (Autolog, leaderboards, EA account, store) | ❌ Not available: the port is offline by design |
 
@@ -365,8 +373,8 @@ more consoles help the most, in English or Spanish, with the logs from the port'
 | 🎵 **Your own songs** (new in 0.4.0) | Put a few MP3 or FLAC files in the `music` folder: do they play in races, with the right artist and title? |
 | 🏆 **Achievements** (new in 0.4.0) | Play a few events and open Options → ACHIEVEMENTS: do the ones you earned unlock? |
 | 📳 **Vibration** (new in 0.3.2) | Crash into a wall, then use nitro: does the controller rumble, and does it feel right (handheld, Joy-Con, Pro Controller)? |
-| 🎨 **deko3d** (new in 0.5.0) | Does the game look right and run on deko3d (debug menu → INFORMATION → Graphics)? If a start fails, the next uses OpenGL by itself: please send `logs/previous-log.txt` from the start that failed. |
-| ⬆️ **Updates** (new in 0.5.0) | When 0.5.1 is out: does debug menu → UPDATES find it, download it and restart with it? |
+| 🎨 **deko3d** (new in 0.4.0) | Does the game look right and run on deko3d (debug menu → INFORMATION → Graphics)? If a start fails, the next uses OpenGL by itself: please send `logs/previous-log.txt` from the start that failed. |
+| ⬆️ **Updates** (new in 0.4.0) | When 0.4.1 is out: does debug menu → UPDATES find it, download it and restart with it? |
 | 🏎️ **Frame rate** | Turn on the frame-rate counter in the debug menu (ZL + ZR + Minus) and play a few races with the CPU clock on Auto. The `perf:` lines in `logs/log.txt` say what holds the frame rate back, and the `CPU clock auto` lines which clock it needed. |
 | 🪟 **Reflections** | If the building windows look wrong on your console, a photo helps. |
 | 🌍 **Languages** | If a text still says MOGA, or + / − look wrong in your language, a screenshot helps. |
@@ -574,7 +582,7 @@ Standing on the shoulders of others:
   [**devkitPro**](https://devkitpro.org) (devkitA64, switch-tools, switch-mesa) and
   [**Atmosphère**](https://github.com/Atmosphere-NX/Atmosphere).
 - [**deko3d**](https://github.com/devkitPro/deko3d) by fincs and devkitPro, the Switch's graphics
-  API the port draws with since 0.5.0, and **UAM**, fincs's shader compiler for it, as the library
+  API the port draws with since 0.4.0, and **UAM**, fincs's shader compiler for it, as the library
   [**libuam**](https://github.com/averne/libuam) by averne, which compiles the game's shaders on
   the console.
 - [**Mesa**](https://mesa3d.org) and **libdrm_nouveau** for OpenGL ES on the Switch's GPU, the

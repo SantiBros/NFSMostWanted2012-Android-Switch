@@ -1,5 +1,5 @@
 #pragma once
-// OpenGL ES 2.0 on deko3d (0.5.0), the Switch's own graphics API: the game's
+// OpenGL ES 2.0 on deko3d (0.4.0), the Switch's own graphics API: the game's
 // GL calls (through src/hle/gles.cpp's wrappers, on the GL thread) and the
 // port's own (overlay, anti-aliasing) answered without Mesa's driver in
 // between, for much less work on the CPU per draw. Textures, buffers,

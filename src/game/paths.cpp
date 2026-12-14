@@ -125,7 +125,7 @@ void remove_old_doc(const std::string& p) {
         remove_file(p);
 }
 
-// The .nro's name since 0.5.0: one name for every version.
+// The .nro's name since 0.4.0: one name for every version.
 constexpr const char* kNroName = "NFSMostWanted2012.nro";
 
 // "1.2.3" -> {1, 2, 3}; false if the text is not a version.
@@ -134,8 +134,9 @@ bool parse_version(const std::string& v, int out[3]) {
 }
 // An older version of the port: its .nro under an earlier name (nfsmw.nro,
 // NFSMostWanted.nro, NFSMostWanted-<version>.nro), or NFSMostWanted2012-<version>.nro
-// (0.2.0 - 0.4.0) with a lower version than this one, or this one's own version
-// when the running .nro has the name of 0.5.0 on (NFSMostWanted2012.nro). Never
+// (0.2.0 - 0.3.2, and test builds of 0.4.0) with a lower version than this one,
+// or this one's own version when the running .nro has the name used from 0.4.0
+// on (NFSMostWanted2012.nro). Never
 // the .nro that is running, never a newer version, and nothing at all when the
 // running .nro is not known.
 bool is_old_port_nro(const std::string& name) {
@@ -224,9 +225,10 @@ void adopt_previous_folders() {
     }
 }
 
-// What 0.5.0 changed in the folder (like the Spider-Man 2 and Pepperland
-// ports'): the save states and achievements go into save/ (everything to back
-// up in one folder), and what earlier releases shipped that the port does not
+// What 0.4.0 changed in the folder (like the Spider-Man 2 and Pepperland
+// ports'): the save states and achievements live in save/ (everything to back
+// up in one folder; test builds of 0.4.0 kept them beside the .nro, so they are
+// moved), and what earlier releases shipped that the port does not
 // use is removed: the copy of the source code (source/, on GitHub instead) and
 // prepare_sd.py, which the release zip put at the root of the SD card. Each is
 // only removed when it is this port's own file.
@@ -239,7 +241,7 @@ bool is_our_prepare_sd(const std::string& p) {
     head[n] = 0;
     return std::strstr(head, "NFS Most Wanted 2012 port") && std::strstr(head, "#!/usr/bin/env python3");
 }
-void tidy_050() {
+void tidy_040() {
     const std::string r = g_root;
     move(r + "/states", states_dir());
     move(r + "/achievements.txt", achievements_file());
@@ -262,7 +264,7 @@ void migrate() {
     // keep starting it.
     for (const std::string& n : list(g_root))
         if (is_old_port_nro(n)) remove_file(g_root + "/" + n);
-    tidy_050();
+    tidy_040();
 
     const std::string r = g_root, pkg = kPackage, obb_file = obb_name(), fs = r + "/fs", save = save_dir();
     const std::string old_docs[] = {r + "/PUT YOUR OBB FILE HERE.txt", r + "/CHANGELOG.txt", game_dir() + "/README.txt",

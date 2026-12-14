@@ -4,7 +4,7 @@ project(nfsmw_loader CXX C)
 # The port's version: shown in the Homebrew Menu / Sphaira, in the release zip's
 # name (NFSMostWanted2012-<version>.zip), at the top of logs/log.txt, and compared
 # with GitHub's releases by the in-game updater.
-set(NFSMW_VERSION "0.5.0")
+set(NFSMW_VERSION "0.4.0")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -101,7 +101,7 @@ set(CORE_SOURCES
 if(NINTENDO_SWITCH)
   # ---- Nintendo Switch (devkitPro / libnx) ----------------------------------
   # cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake
-  # 0.5.0: deko3d, the Switch's own graphics API (src/gfx: GLES2 on deko3d, the game's GLSL rewritten for it and
+  # 0.4.0: deko3d, the Switch's own graphics API (src/gfx: GLES2 on deko3d, the game's GLSL rewritten for it and
   # compiled on the console by libuam), with Mesa's OpenGL ES as the backup.
   find_library(NFSMW_UAM_LIB uam PATHS $ENV{DEVKITPRO}/portlibs/switch/lib /opt/devkitpro/portlibs/switch/lib)
   if(NOT NFSMW_UAM_LIB)
@@ -140,7 +140,7 @@ if(NINTENDO_SWITCH)
     AUTHOR "SantiBros"
     VERSION "${NFSMW_VERSION}")
   # The port's file name on the SD card: sd:/switch/NFSMostWanted2012/NFSMostWanted2012.nro, one name for every
-  # version since 0.5.0 (a forwarder keeps working after an update; it finds its files in the folder it is started
+  # version since 0.4.0 (a forwarder keeps working after an update; it finds its files in the folder it is started
   # from, so both can be renamed). res/romfs is built into the .nro: the /proc and /sys files the game reads.
   nx_create_nro(nfsmw
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/NFSMostWanted2012.nro

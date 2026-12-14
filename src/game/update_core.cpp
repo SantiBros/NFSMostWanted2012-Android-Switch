@@ -351,7 +351,7 @@ bool Get(const Connector& connect, const std::string& url, const std::vector<std
 
 int CompareVersions(const std::string& a, const std::string& b) {
     size_t i = 0, j = 0;
-    // "v0.5.0" (a tag) is 0.5.0
+    // "v0.4.0" (a tag) is 0.4.0
     while (i < a.size() && !std::isdigit(uint8_t(a[i]))) i++;
     while (j < b.size() && !std::isdigit(uint8_t(b[j]))) j++;
     while (i < a.size() || j < b.size()) {
@@ -387,7 +387,7 @@ bool NewestRelease(const std::string& json, Release& out, std::string& error) {
             const std::string version = name.substr(prefix.size(), name.size() - prefix.size() - suffix.size());
             if (version.empty() || !std::isdigit(uint8_t(version[0])) || version.find_first_not_of("0123456789.") != std::string::npos)
                 continue;
-            // the release's tag names the same version ("v0.5.0" or "0.5.0"): the file is that release's
+            // the release's tag names the same version ("v0.4.0" or "0.4.0"): the file is that release's
             if (CompareVersions(tag, version) != 0 || tag.find_first_of("0123456789") == std::string::npos) continue;
             if (found && CompareVersions(version, out.version) <= 0) continue;
             Release r;

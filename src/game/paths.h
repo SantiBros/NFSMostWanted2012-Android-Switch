@@ -1,11 +1,11 @@
 // Where the port keeps its files: everything lives in one folder, the one the
 // .nro was started from on the Switch (sd:/switch/NFSMostWanted2012/ by default;
 // the folder and the .nro can be renamed), NFSMW_ROOT (or ./gamedata) on the
-// desktop. Since 0.5.0 it is laid out like the Spider-Man 2 and Pepperland
+// desktop. Since 0.4.0 it is laid out like the Spider-Man 2 and Pepperland
 // ports' folders:
 //
 //   NFSMostWanted2012.nro   the port (any name works; one name for every version
-//                       since 0.5.0, so a forwarder keeps working after updates)
+//                       since 0.4.0, so a forwarder keeps working after updates)
 //   README.txt, LICENSES.txt   the guide and the open-source licenses
 //   game/               files from the player's own copy of the game
 //     main.1003128.com.ea.games.nfs13_row.obb   the game data, unchanged
@@ -31,8 +31,8 @@
 //   /proc, /sys (CPU and memory information)    -> built into the .nro (romfs)
 //
 // Folders of earlier versions (lib/, apk/assets/, fs/, the OBB next to the
-// .nro, save/internal, save/external, save/system; 0.4.0's states/ and
-// achievements.txt beside the .nro) are moved into this layout at start-up, so
+// .nro, save/internal, save/external, save/system; the states/ and
+// achievements.txt that test builds of 0.4.0 kept beside the .nro) are moved into this layout at start-up, so
 // existing progress is kept. So are the files of the port's folder under its
 // earlier names (sd:/switch/NFSMostWanted/, sd:/switch/nfsmw/), when it holds
 // this port's files; the old version's .nro is then removed. What earlier
