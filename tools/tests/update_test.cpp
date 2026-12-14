@@ -172,6 +172,10 @@ int main(int argc, char** argv) {
         Check(!table && !code, "tables, HTML and code blocks left out");
         Check(lines.back() == "- settings.ini kept", "the last bullet (" + lines.back() + ")");
         Check(PlainLines(std::string(500, 'x'), 40, 3).size() == 3, "at most the lines asked for");
+        const std::string notes = "**One line**\r\n\r\n## Which file do I download?\r\n| a | b |\r\n\r\n## What's new in 0.4.0\r\n\r\n- **deko3d**\r\n## Known issues\r\n";
+        const auto wn = PlainLines(WhatsNew(notes), 60, 10);
+        Check(!wn.empty() && wn[0] == "- deko3d", "the notes start at their What's new section (" + (wn.empty() ? "" : wn[0]) + ")");
+        Check(WhatsNew("- just a list\n") == "- just a list\n", "notes without that heading are shown whole");
     }
 
     // HTTP

@@ -410,6 +410,20 @@ bool NewestRelease(const std::string& json, Release& out, std::string& error) {
     return found;
 }
 
+std::string WhatsNew(const std::string& md) {
+    const std::string low = Lower(md);
+    size_t at = 0;
+    while ((at = low.find("what's new", at)) != std::string::npos) {
+        const size_t line = low.rfind('\n', at) == std::string::npos ? 0 : low.rfind('\n', at) + 1;
+        if (low.find_first_not_of(" \t", line) != std::string::npos && low[low.find_first_not_of(" \t", line)] == '#') {
+            const size_t end = md.find('\n', at);
+            return end == std::string::npos ? std::string() : md.substr(end + 1);
+        }
+        at += 10;
+    }
+    return md;
+}
+
 std::vector<std::string> PlainLines(const std::string& md, size_t width, size_t max_lines) {
     std::vector<std::string> out;
     if (width < 8) width = 8;

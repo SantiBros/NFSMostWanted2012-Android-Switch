@@ -237,7 +237,7 @@ void Check() {
         g_found = r;
         g_view.newest = r.version;
         g_view.newest_title = r.name;
-        g_view.notes = PlainLines(r.notes, 78, 7);
+        g_view.notes = PlainLines(WhatsNew(r.notes), 78, 7);
     }
     if (CompareVersions(r.version, NFSMW_VERSION) <= 0) {
         Set(State::UpToDate, "Check again", "This is the newest version (" + std::string(NFSMW_VERSION) + ").");

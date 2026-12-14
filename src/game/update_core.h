@@ -52,6 +52,10 @@ struct Release {
 // .nro asset, whose tag names the same version. False and why when there is none.
 bool NewestRelease(const std::string& json, Release& out, std::string& error);
 
+// The part of a release description under its first "What's new" heading (the
+// port's release notes start with the download table), or all of it.
+std::string WhatsNew(const std::string& markdown);
+
 // Markdown made readable as plain text: headings, emphasis, links, tables and
 // HTML left out; at most max_lines lines of at most width characters.
 std::vector<std::string> PlainLines(const std::string& markdown, size_t width, size_t max_lines);
