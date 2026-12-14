@@ -11,6 +11,7 @@
 #include <thread>
 
 #include "game/audio.h"
+#include "game/clock_governor.h"
 #include "game/overlay.h"
 #include "game/prefs.h"
 #include "hle/file_cache.h"
@@ -43,7 +44,10 @@ bool g_docked = false;
 
 // Statistics window (half a second).
 Clock::time_point g_win_start;
-int g_win_frames = 0, g_win_ticks = 0;
+int g_win_frames = 0, g_win_ticks = 0, g_win_late = 0;
+// The CPU clock "Auto" (0.5.0): the lowest CPU clock that holds the frame rate (game/clock_governor.h).
+ClockGovernor g_governor;
+bool g_governor_on = false;
 double g_win_tick = 0, g_win_gl = 0, g_win_calls = 0, g_win_worst = 0;
 
 platform::Clocks g_clocks_now;
@@ -158,7 +162,7 @@ void log_summary() {
     // Threads not yet released (the Switch allows an application 96).
     const std::string threads = "threads " + std::to_string(platform::live_threads());
     std::string extra;
-    for (const std::string& part : {std::string(jit), jit_cache::summary(), hle::filecache::summary(), audio::summary(), std::string(memory), host_heap, std::string(heap), std::string(textures), threads})
+    for (const std::string& part : {std::string(jit), jit_cache::summary(), hle::filecache::summary(), audio::summary(), std::string(memory), host_heap, std::string(heap), std::string(textures), platform::gl_stats(), threads})
         if (!part.empty()) extra += " | " + part;
     LOGI("perf: %.1f fps (frame %.1f ms, slowest %.0f ms, %d hitches) | game %.1f ms/frame | GL thread %.0f%% busy, "
          "waited %.1f ms/frame, swap %.1f ms/frame | %.0f GL calls | %s %dx%d, detail %s, limit %s, vsync %s | %s | %s%s",
@@ -239,9 +243,37 @@ const char* tier_name(int tier) {
     }
 }
 
+double g_last_window_frames = 0;
+
+// CPU clock "Auto": after each window of frames (not while the loading boost
+// runs, and not on the desktop), the governor's step for the next.
+void govern_cpu() {
+    const auto& p = prefs::get();
+    const bool on = p.cpu_khz == prefs::kClockAuto && platform::clocks_supported();
+    if (on != g_governor_on) {
+        g_governor_on = on;
+        if (on) LOGI("CPU clock auto: from %u MHz, the lowest clock that holds the frame rate", g_governor.khz() / 1000);
+    }
+    if (!on || g_boosting || !g_game_running.load(std::memory_order_relaxed)) return;
+    const int limit = p.fps_limit > 0 ? p.fps_limit : 30;
+    const double budget = 1000.0 / limit;
+    // the busiest CPU thread's work per frame: the game's (without its waits for the GL thread), or the GL
+    // thread's (without the wait for the screen)
+    const double game = std::max(0.0, (double)g_stats.tick_ms - (double)g_stats.gl_wait_ms);
+    const double gl = g_stats.gl_thread ? std::max(0.0, (double)g_stats.gl_busy * g_stats.frame_ms - g_stats.swap_ms) : 0.0;
+    const int frames = (int)std::lround(g_last_window_frames);
+    const u32 before = g_governor.khz();
+    if (g_governor.Window(frames, g_win_late, std::max(game, gl), budget)) {
+        LOGI("CPU clock auto: %u -> %u MHz (%d late frames of %d, busiest thread %.1f ms of %.1f: %s)", before / 1000,
+             g_governor.khz() / 1000, g_win_late, frames, std::max(game, gl), budget, game >= gl ? "game" : "GL");
+        apply_clocks(/*quiet=*/true);
+    }
+}
+
 void wanted_clocks(u32& cpu, u32& gpu, u32& mem) {
     const auto& p = prefs::get();
     cpu = p.cpu_khz > 0 ? (u32)p.cpu_khz * 1000u : 0;
+    if (p.cpu_khz == prefs::kClockAuto) cpu = g_governor.khz() == 1020000 ? 0 : g_governor.khz() * 1000u;
     if (g_boosting) cpu = std::max(cpu, 1785000000u);
     if (p.gpu_khz == prefs::kClockAuto) gpu = g_docked ? 0 : 460800000u;  // handheld: Nintendo's top handheld clock
     else gpu = p.gpu_khz > 0 ? (u32)p.gpu_khz * 1000u : 0;
@@ -327,6 +359,7 @@ bool loading_now() {
     return false;
 }
 bool boosting_now() { return g_boosting; }
+u32 governor_khz() { return g_governor.khz(); }
 
 std::vector<Load> recent_loads() {
     std::lock_guard lk(g_load_mutex);
@@ -408,6 +441,7 @@ void frame_end() {
         g_win_worst = std::max(g_win_worst, ms);
         const int limit = prefs::get().fps_limit;
         if (ms > 1.5 * 1000.0 / (limit > 0 ? limit : 30)) g_log.hitches++;
+        if (ms > 1.25 * 1000.0 / (limit > 0 ? limit : 30)) g_win_late++;
     } else {
         g_win_start = now;
     }
@@ -448,8 +482,11 @@ void frame_end() {
         }
         g_win_start = now;
         g_win_frames = g_win_ticks = 0;
+        g_last_window_frames = g_stats.fps * win_ms / 1000.0;
         g_win_tick = g_win_gl = g_win_calls = g_win_worst = 0;
         g_have_clocks = platform::get_clocks(g_clocks_now);
+        govern_cpu();
+        g_win_late = 0;
     }
 }
 

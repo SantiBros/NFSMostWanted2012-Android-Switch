@@ -142,7 +142,7 @@ struct Notice {
 };
 std::deque<Notice> g_notices;
 
-std::string file_path() { return paths::root() + "/achievements.txt"; }
+std::string file_path() { return paths::achievements_file(); }
 
 // ---- the game's counters --------------------------------------------------------------
 bool guest(u32 a, u32 n) { return a >= mem::NULL_GUARD_END && (u64)a + n <= mem::g_size; }

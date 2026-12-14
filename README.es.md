@@ -23,14 +23,15 @@ en una carpeta y corre por Fairhaven, en modo portátil o en el dock.
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S4I32A0WMU)
 
-<img src="docs/images/thanks-1000.es.jpg" width="100%" alt="Un logro de la comunidad: más de 1000 descargas y contando. ¡Gracias! A todos los que jugaron el port, lo probaron en su consola, reportaron un error con su log.txt o lo compartieron: este logro es de ustedes.">
+<img src="docs/images/thanks-2000.es.jpg" width="100%" alt="Un logro de la comunidad: más de 2000 descargas y contando. ¡Gracias! A todos los que jugaron el port, lo probaron en su consola, reportaron un error con su log.txt o lo compartieron: este logro es de ustedes.">
 
 **¡Gracias, pilotos! 🏁**<br>
-Versión tras versión, el port ya superó las 1000 descargas. Cada `log.txt`, cada prueba en otra
-consola, cada foto de un error y cada vez que lo compartieron hicieron mejor la siguiente versión.
+El port ya superó las **2000 descargas**, el doble de las 1000 que celebramos hace apenas unas
+versiones. Cada log, cada prueba en otra consola, cada foto de un error y cada vez que lo
+compartieron hicieron mejor la siguiente versión, y la 0.5.0 está hecha sobre todo eso.
 
 Si estás disfrutando el port, una ⭐ en este repositorio ayuda a que más jugadores lo encuentren. Y si
-algo falla, abre un [issue](../../issues) con tu `log.txt`: así empieza la siguiente corrección.<br>
+algo falla, abre un [issue](../../issues) con tus logs (`logs/log.txt`): así empieza la siguiente corrección.<br>
 **¡Nos vemos en las calles de Fairhaven!**
 
 </div>
@@ -45,20 +46,22 @@ algo falla, abre un [issue](../../issues) con tu `log.txt`: así empieza la sigu
 > PlayStation 3, Xbox 360, PS Vita, Wii U o iOS de Most Wanted (2012) no sirven.
 
 > [!TIP]
-> **Novedades de la 0.4.0**
-> - **Logros**: 37 propios del port, cada uno con su ícono, en **Opciones → LOGROS**, con barras de
->   progreso y un aviso cuando desbloqueas uno.
-> - **Estados guardados**: en una carrera, **pausa → ESTADOS**. Seis casillas con una imagen: guarda
->   la carrera en cualquier momento y vuelve a cargarla. Tu partida nunca se toca.
-> - **Tus propias canciones**: los archivos MP3 o FLAC de una carpeta `music` suenan en las carreras
->   junto con las canciones del juego (o en su lugar) y aparecen en el recuadro de canción del menú de
->   pausa.
-> - **El mapa en el dock, corregido de verdad**: se encontró y se corrigió la causa real del mapa que
->   dejaba de cargar después de unos eventos en el dock ([#1](../../issues/1)). En la Switch, el
->   driver gráfico toma la memoria de cada textura de la memoria propia del port; ahora los bloques
->   grandes y los pequeños van en zonas separadas, como en Android.
+> **Novedades de la 0.5.0**
+> - **deko3d**: el juego se dibuja con la API gráfica propia de la Switch en lugar del driver OpenGL
+>   de Mesa, con menos trabajo para la CPU en cada cuadro. OpenGL queda como respaldo automático (y
+>   mantener **ZL** al abrir el port lo elige para esa vez).
+> - **Actualizaciones desde el juego**: menú de depuración → **UPDATES**. Busca la versión más nueva
+>   aquí en GitHub, muestra las novedades, la descarga con su progreso, la verifica y la instala. Tus
+>   partidas y ajustes se conservan; si algo falla, no se cambia nada.
+> - **Reloj de CPU Auto**: los 1020 MHz propios de la consola mientras alcancen para 30 FPS, un paso
+>   más solo mientras el juego lo necesite, así que ya no hace falta un overclock fijo por si acaso.
+> - **Una carpeta más ordenada**, como la de los ports de Spider-Man 2 y Pepperland: un solo
+>   `NFSMostWanted2012.nro` para todas las versiones (los forwarders siguen funcionando después de
+>   actualizar), todo lo que hay que respaldar en `save/` y los logs en `logs/`. La primera vez el
+>   port ordena tu carpeta solo.
 >
-> La 0.3.2 trajo la vibración, los 11 idiomas y el ícono de tu juego. Todos los detalles están en el
+> La 0.4.0 trajo los logros, los estados guardados, tus propias canciones y la corrección de verdad
+> del mapa en el dock ([#1](../../issues/1)). Todos los detalles están en el
 > [registro de cambios](CHANGELOG.md) (en inglés).
 
 ## Capturas
@@ -136,6 +139,16 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
   ejecutar código de 64 bits ([por qué](#preguntas-frecuentes)).
 - **720p en modo portátil, 1080p en el dock, y puedes conectar o sacar la consola del dock mientras
   juegas.**
+- **Dibujado con deko3d**, la API gráfica propia de la Switch: las llamadas OpenGL ES del juego van
+  a la GPU sin el driver de Mesa en medio, con menos trabajo para la CPU en cada cuadro. Sus shaders
+  se compilan una vez en la consola y se guardan. OpenGL es el respaldo automático si deko3d llegara
+  a fallar en alguna consola.
+- **Reloj de CPU Auto.** El port busca mientras juegas el reloj de CPU más bajo que mantiene los
+  30 FPS: los 1020 MHz propios de la consola cuando alcanzan, un paso más solo mientras el juego lo
+  necesita.
+- **Actualizaciones desde el juego**, desde las versiones publicadas en este repositorio, con las
+  novedades de la nueva versión, una barra de progreso y la verificación del archivo descargado; tu
+  progreso y tus ajustes nunca se tocan.
 - **Los efectos de un celular de gama alta, al costo de uno de gama media.** El juego les da a los
   celulares rápidos neblina a lo lejos, calles mojadas y brillantes, reflejos en los autos, humo y el
   eco del motor en los túneles; el port los activa en su nivel de detalle recomendado, sin los objetos
@@ -172,15 +185,17 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
   (la caché JIT, que se conserva al actualizar) y desde entonces las traduce por adelantado: pantallas
   de carga más cortas y menos tirones. Mientras el juego carga, la CPU funciona a 1785 MHz, como hacen
   los juegos oficiales de Switch.
-- **Totalmente sin conexión.** Todos los servicios en línea están bloqueados; la carrera, los autos
-  y las partidas guardadas funcionan sin internet.
+- **Totalmente sin conexión.** Todos los servicios en línea del juego están bloqueados; la carrera,
+  los autos y las partidas guardadas funcionan sin internet. El port solo se conecta cuando le pides
+  que busque una actualización.
 - **Tu partida en un solo archivo** (`save/progress/nfstr_save.sb`): fácil de respaldar, y se
   conserva al actualizar.
-- **Menú de depuración** (ZL + ZR + Menos), cuatro páginas que cambias con L / R: rendimiento (límite
-  de FPS, VSync, relojes de CPU / GPU / memoria, el impulso al cargar), gráficos (nivel de detalle,
-  efectos de celulares, antialiasing, filtrado anisotrópico, resolución 3D, contador de FPS), controles
-  y sonido (inclinación para girar, vibración, volumen, tus canciones, avisos de logros) e información
-  en vivo (relojes, temperaturas, batería, tiempos de carga).
+- **Menú de depuración** (ZL + ZR + Menos), cinco páginas que cambias con L / R: rendimiento (límite
+  de FPS, VSync, relojes de CPU / GPU / memoria, el impulso al cargar), gráficos (API gráfica, nivel de
+  detalle, efectos de celulares, antialiasing, filtrado anisotrópico, resolución 3D, contador de FPS),
+  controles y sonido (inclinación para girar, vibración, volumen, tus canciones, avisos de logros),
+  información en vivo (API gráfica, relojes, temperaturas, batería, tiempos de carga) y
+  actualizaciones.
 - **Tres cierres inesperados del juego original, corregidos** en el port.
 
 ## Qué necesitas
@@ -203,8 +218,8 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
 <img src="docs/images/install-steps.es.png" alt="Instalar en 4 pasos: descarga el zip, copia la carpeta switch a la SD, agrega tu APK y tu OBB a la carpeta game, abre con R + cualquier juego" width="100%">
 
 1. **Descarga.** En la página de [Releases](../../releases), en la sección **Assets**,
-   descarga `NFSMostWanted2012-0.4.0.zip` (no "Source code", que es solo para desarrolladores) y
-   descomprímelo en tu computadora.
+   descarga `NFSMostWanted2012-0.5.0.zip` (no los archivos `.nro` ni `-symbols.elf`, ni "Source
+   code", que es solo para desarrolladores) y descomprímelo en tu computadora.
 2. **Copia a la SD.** Copia la carpeta `switch` del zip a la raíz de tu tarjeta SD.
 3. **Agrega tu juego.** Copia tu APK y tu OBB en `switch/NFSMostWanted2012/game/`. No los
    descomprimas ni les cambies el nombre. Si tu copia es un solo archivo `.xapk`, copia solo ese.
@@ -223,7 +238,7 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
 
 ```
 sd:/switch/NFSMostWanted2012/
-├── NFSMostWanted2012-0.4.0.nro   el port
+├── NFSMostWanted2012.nro         el port (el mismo nombre en todas las versiones)
 ├── README.txt                    la guía del jugador (en inglés)
 ├── LICENSES.txt                  componentes de código abierto y sus licencias
 ├── game/                         TUS archivos del juego (nunca los compartas)
@@ -231,30 +246,37 @@ sd:/switch/NFSMostWanted2012/
 │   ├── <tu APK>.apk              se puede borrar después de la primera vez
 │   ├── lib/                      las 5 librerías del juego, sacadas del APK
 │   └── assets/                   los assets del APK, sacados del APK
-├── save/
+├── save/                         TU progreso: respalda esta carpeta
 │   ├── progress/                 tu carrera: dinero, reputación, autos, eventos
-│   └── settings/                 los ajustes del propio juego (idioma, ...)
+│   ├── settings/                 los ajustes del propio juego (idioma, ...)
+│   ├── states/                   tus estados guardados
+│   └── achievements.txt          tus logros
 ├── music/                        TUS canciones para las carreras (MP3, FLAC), si agregas alguna
-├── states/                       tus estados guardados
-├── achievements.txt              tus logros
-├── cache/                        la caché del port: acelera las siguientes cargas (se puede borrar)
-├── source/                       el código fuente del port (no hace falta para jugar)
-├── settings.ini                  los ajustes del port (también se cambian en el menú de depuración)
-└── log.txt                       qué pasó la última vez: adjúntalo al reportar un error
+├── cache/                        código traducido y shaders compilados: cargas más rápidas (se puede borrar)
+├── logs/                         log.txt y los de las dos veces anteriores: adjúntalos al reportar un error
+└── settings.ini                  los ajustes del port (también se cambian en el menú de depuración)
 ```
 
 </details>
 
 La [guía de instalación completa](docs/INSTALL.es.md) explica cómo actualizar, cómo hacer respaldos,
-el script opcional para PC que le pone al port el ícono del juego, y la
-[solución de problemas](docs/INSTALL.es.md#solución-de-problemas).
+el script opcional para PC y la [solución de problemas](docs/INSTALL.es.md#solución-de-problemas).
 
 ### Actualizar
 
-Copia la carpeta `switch` de la nueva versión encima de la anterior: `game/`, `save/` y tus ajustes se
-conservan, y la nueva versión borra sola el `.nro` viejo. ¿Vienes de una versión anterior en
-`switch/NFSMostWanted/` (0.1.0 a 0.2.0)? Copia la carpeta nueva y ábrela: tus archivos del juego y tu
-progreso se mueven solos.
+**Desde la 0.5.0, dentro del juego:** abre el menú de depuración (**ZL + ZR + −**), ve a **UPDATES**
+con **L / R** y presiona **A** en *Check for updates*. Si hay una versión más nueva, muestra sus
+novedades; **A** la descarga y la instala (con una barra de progreso, y verifica que el archivo sea el
+de la versión publicada) y **A** otra vez reinicia el port con ella. Solo se reemplaza el `.nro`, el
+anterior se guarda como `NFSMostWanted2012.nro.old`, y tus partidas y ajustes se conservan. La consola
+tiene que estar conectada a internet.
+
+**A mano** (y para llegar a la 0.5.0): copia la carpeta `switch` de la nueva versión encima de la
+anterior. `game/`, `save/` y tus ajustes se conservan. La primera vez, la 0.5.0 ordena sola una carpeta
+anterior (mueve tus estados guardados y logros a `save/` y el log a `logs/`, y borra el `.nro` viejo
+con número de versión y la copia `source/`). Un forwarder hecho para una versión anterior hay que
+hacerlo una vez más; desde la 0.5.0 el `.nro` conserva su nombre, así que los forwarders siguen
+funcionando después de actualizar.
 
 ## Controles
 
@@ -327,7 +349,7 @@ se guardan al momento en `settings.ini`.
 | Partidas guardadas (se conservan al actualizar) | ✅ Funciona |
 | 720p portátil / 1080p en el dock | ✅ Funciona |
 | Conectar o sacar del dock mientras juegas | 🧪 Nuevo en la 0.3.0: la resolución cambia al momento. Se agradecen comentarios |
-| FPS | ⚠️ Todavía en ajuste en consola real: el juego apunta a 30 FPS, y en carreras con mucha acción puede bajar de eso con los relojes de fábrica. El menú de depuración permite subir el reloj de la CPU. La 0.2.6 y la 0.2.7 quitan las causas principales de los tirones cortos encontradas hasta ahora. |
+| FPS | ⚠️ Todavía en ajuste en consola real: el juego apunta a 30 FPS, y en carreras con mucha acción puede bajar de eso con los relojes de fábrica. deko3d (0.5.0) le quita a la CPU el trabajo del driver gráfico, y el reloj de CPU Auto lo sube solo mientras el juego lo necesita. La 0.2.6 y la 0.2.7 quitan las causas principales de los tirones cortos encontradas hasta ahora. |
 | Cargas | ✅ Más rápidas desde la 0.2.7, sobre todo desde la segunda vez que lo abres (la caché JIT). 🧪 La 0.3.1 agrega el impulso de CPU al cargar: aún sin medir en una consola |
 | Efectos de celulares, antialiasing, filtrado anisotrópico | 🧪 Nuevo en la 0.3.1: funciona en la versión de prueba para PC, aún sin probar en una consola |
 | Vibración | 🧪 Nuevo en la 0.3.2: los choques, comprobados en la versión de prueba para PC; falta confirmar cómo se siente en cada control |
@@ -337,6 +359,9 @@ se guardan al momento en `settings.ini`.
 | Logros | 🧪 Nuevo en la 0.4.0: funciona en la versión de prueba para PC |
 | Estados guardados | 🧪 Nuevo en la 0.4.0: funciona en la versión de prueba para PC, también después de cerrar y volver a abrir el juego |
 | Tus propias canciones (MP3, FLAC) | 🧪 Nuevo en la 0.4.0: funciona en la versión de prueba para PC |
+| Gráficos con deko3d | 🧪 Nuevo en la 0.5.0: todos los shaders del juego que vio la versión de prueba para PC compilan para deko3d, pero deko3d solo funciona en una consola y todavía no está confirmado en una. Si falla, el port vuelve solo a OpenGL (o mantén **ZL** al abrirlo) |
+| Actualizaciones desde el juego | 🧪 Nuevo en la 0.5.0: probado de punta a punta en la PC contra un servidor local (buscar, descargar, SHA-256, instalar, reiniciar; un archivo incorrecto no cambia nada). La parte de red de la Switch es la del port de Spider-Man 2 |
+| Reloj de CPU Auto | 🧪 Nuevo en la 0.5.0: comprobado con escenas simuladas en la PC; falta confirmar en consola qué relojes elige (cada cambio queda en el log) |
 | Giroscopio, relojes personalizados | 🧪 Nuevo, aún sin confirmar en muchas consolas: se agradecen comentarios |
 | Funciones en línea (Autolog, clasificaciones, cuenta EA, tienda) | ❌ No disponibles: el port no usa internet a propósito |
 
@@ -350,19 +375,21 @@ En el [registro de cambios](CHANGELOG.md) (en inglés) está lo que cambió en c
 
 El port se prueba en una versión para PC que ejecuta el mismo código del juego, y en algunas
 consolas. Los reportes de más consolas son los que más ayudan, en español o en inglés, con el
-`log.txt` de la carpeta del port:
+los logs de la carpeta `logs/` del port:
 
 | Qué | Cómo ayudar |
 |---|---|
 | 🔌 **Poner y sacar del dock mientras juegas** (nuevo en la 0.3.0) | En una Switch o Switch OLED, pon la consola en el dock y sácala durante una carrera y en los menús. ¿La imagen se ve bien? |
-| ⏱️ **Tiempos de carga** (nuevo en la 0.3.1) | La CPU ahora funciona a 1785 MHz mientras el juego carga. `log.txt` tiene una línea `loading screen: ... s` por cada pantalla de carga: ¿cuánto duran las tuyas? |
+| ⏱️ **Tiempos de carga** (nuevo en la 0.3.1) | La CPU ahora funciona a 1785 MHz mientras el juego carga. `logs/log.txt` tiene una línea `loading screen: ... s` por cada pantalla de carga: ¿cuánto duran las tuyas? |
 | ✨ **Antialiasing y efectos de celulares** (nuevo en la 0.3.1) | Activa el antialiasing (menú de depuración → GRAPHICS) y juega un poco, en portátil y en el dock si puedes: ¿los FPS se mantienen en 30? |
-| 🗺️ **En el dock, varios eventos** (corregido en la 0.4.0) | En el dock, juega cuatro o cinco eventos seguidos y vuelve al mapa entre ellos: ¿el mapa sigue cargando? Cada línea `perf:` de `log.txt` ahora muestra la memoria propia del port (`host heap ...`). |
+| 🗺️ **En el dock, varios eventos** (corregido en la 0.4.0) | En el dock, juega cuatro o cinco eventos seguidos y vuelve al mapa entre ellos: ¿el mapa sigue cargando? Cada línea `perf:` de `logs/log.txt` ahora muestra la memoria propia del port (`host heap ...`). |
 | 💾 **Estados guardados** (nuevo en la 0.4.0) | En una carrera, guarda en una casilla, sigue manejando y luego cárgala: ¿todo vuelve a estar donde estaba? ¿Se sigue cargando después de cerrar y volver a abrir el juego? |
 | 🎵 **Tus propias canciones** (nuevo en la 0.4.0) | Pon algunos archivos MP3 o FLAC en la carpeta `music`: ¿suenan en las carreras, con el artista y el título correctos? |
 | 🏆 **Logros** (nuevo en la 0.4.0) | Juega algunos eventos y abre Opciones → LOGROS: ¿se desbloquean los que ganaste? |
 | 📳 **Vibración** (nuevo en la 0.3.2) | Choca contra una pared y luego usa el nitro: ¿el control vibra, y se siente bien (portátil, Joy-Con, Pro Controller)? |
-| 🏎️ **FPS** | Activa el contador de FPS en el menú de depuración (ZL + ZR + Menos) y juega algunas carreras. Las líneas `perf:` de `log.txt` dicen qué limita los FPS. |
+| 🎨 **deko3d** (nuevo en la 0.5.0) | ¿El juego se ve bien y funciona con deko3d (menú de depuración → INFORMATION → Graphics)? Si una vez falla, la siguiente usa OpenGL sola: manda `logs/previous-log.txt` de la vez que falló. |
+| ⬆️ **Actualizaciones** (nuevo en la 0.5.0) | Cuando salga la 0.5.1: ¿el menú de depuración → UPDATES la encuentra, la descarga y reinicia con ella? |
+| 🏎️ **FPS** | Activa el contador de FPS en el menú de depuración (ZL + ZR + Menos) y juega algunas carreras con el reloj de CPU en Auto. Las líneas `perf:` de `logs/log.txt` dicen qué limita los FPS, y las líneas `CPU clock auto` qué reloj necesitó. |
 | 🪟 **Reflejos** | Si las ventanas de los edificios se ven mal en tu consola, una foto ayuda. |
 | 🌍 **Idiomas** | Si un texto todavía dice MOGA, o el + y el − se ven mal en tu idioma, una captura ayuda. |
 
@@ -473,7 +500,7 @@ aparecen en el recuadro de canción del menú de pausa con su artista y título,
 etiquetas del archivo o de un nombre como `Artista - Título.mp3`. En el menú de depuración (ZL + ZR +
 Menos), CONTROLS & SOUND, *Your songs* elige si suenan **junto con** las del juego (lo
 predeterminado), **en su lugar** o nunca. Los archivos que en realidad no son MP3 ni FLAC, o que
-están dañados o cortados, se saltan, y `log.txt` dice por qué. Usa solo música que tengas derecho a
+están dañados o cortados, se saltan, y el log dice por qué. Usa solo música que tengas derecho a
 usar.
 </details>
 
@@ -491,7 +518,7 @@ cerrar el juego o al actualizar el port.
 <summary><b>El juego va lento. ¿Qué puedo hacer?</b></summary>
 
 Abre el menú de depuración (ZL + ZR + Menos) y activa el contador de FPS. Subir el reloj de la CPU es
-lo que más ayuda; además, `log.txt` dice cada 10 segundos qué está frenando los FPS. Compartir esas
+lo que más ayuda; además, el log dice cada 10 segundos qué está frenando los FPS. Compartir esas
 líneas `perf:` en un issue ayuda a mejorar el port.
 </details>
 
@@ -501,7 +528,7 @@ líneas `perf:` en un issue ayuda a mejorar el port.
 El juego mezcla su sonido tan fuerte que los momentos fuertes se cortan, y eso suena como un
 crujido. Desde la 0.2.6 el port baja la mezcla al 70% por defecto; puedes cambiarlo en *Sound volume*
 (volumen del sonido) en el menú de depuración (ZL + ZR + Menos). Sube el volumen de la consola en su
-lugar. Si el sonido se entrecorta o se detiene un momento, repórtalo con `log.txt`: ahí se cuentan
+lugar. Si el sonido se entrecorta o se detiene un momento, repórtalo con el log (`logs/log.txt`): ahí se cuentan
 esos cortes ("dropouts").
 </details>
 
@@ -509,18 +536,18 @@ esos cortes ("dropouts").
 <summary><b>El juego se cierra justo después de abrirlo. ¿Qué puedo hacer?</b></summary>
 
 Primero actualiza a la 0.2.8 o posterior: corrige un cierre al abrirlo que pasaba en algunas
-consolas. Si sigue cerrándose, mira el final de `log.txt` en la carpeta del port. Desde la 0.2.8 dice qué pasó: una sección
+consolas. Si sigue cerrándose, mira el final de `logs/log.txt` en la carpeta del port. Desde la 0.2.8 dice qué pasó: una sección
 `CRASH` cuando el port se cerró por un error, o una línea marcada `E/` cuando algo anda mal con
 tus archivos. Si el port dice *"A game file is damaged"* (un archivo del juego está dañado), ya
 borró ese archivo: vuelve a poner tu APK en `game/` y ábrelo otra vez, y saca una copia nueva de
 ahí. Revisa también que abras el Homebrew Menu con **R + un juego**. Si sigue cerrándose, abre un
-issue con `log.txt` (y, si hay uno, el archivo más nuevo de `sd:/atmosphere/crash_reports/`).
+issue con `logs/log.txt` (y, si hay uno, el archivo más nuevo de `sd:/atmosphere/crash_reports/`).
 </details>
 
 <details>
 <summary><b>¿Cómo reporto un error?</b></summary>
 
-Abre un [issue](../../issues/new/choose) y adjunta `log.txt` de la carpeta del port. Ahí está lo que
+Abre un [issue](../../issues/new/choose) y adjunta `logs/log.txt` de la carpeta del port. Ahí está lo que
 pasó la última vez que lo abriste, y nunca contiene archivos del juego.
 </details>
 
@@ -543,15 +570,18 @@ Más detalles en [docs/TECHNICAL.md](docs/TECHNICAL.md) (en inglés).
 
 ## Compilar desde el código fuente
 
-Necesitas [devkitPro](https://devkitpro.org/wiki/Getting_Started) con `switch-dev`, `switch-mesa` y
-`switch-libdrm_nouveau`, CMake 3.16 o superior y los headers de Boost. Luego:
+Necesitas [devkitPro](https://devkitpro.org/wiki/Getting_Started) con `switch-dev`, `switch-mesa`,
+`switch-libdrm_nouveau` y `deko3d`, CMake 3.16 o superior y los headers de Boost, y libuam, el
+compilador de shaders de deko3d, que se compila una vez con `tools/build_libuam.sh` (necesita meson,
+ninja, bison, flex y mako de Python). Luego:
 
 ```sh
+bash tools/build_libuam.sh
 cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build-switch -j
 ```
 
-El resultado es `build-switch/NFSMostWanted2012-0.4.0.nro`. Los detalles están en
+El resultado es `build-switch/NFSMostWanted2012.nro`. Los detalles están en
 [docs/BUILDING.md](docs/BUILDING.md) (en inglés).
 
 ## Apoyo
@@ -570,9 +600,21 @@ Gracias a quienes hicieron posible este proyecto:
 - [**libnx**](https://github.com/switchbrew/libnx) y la comunidad switchbrew,
   [**devkitPro**](https://devkitpro.org) (devkitA64, switch-tools, switch-mesa) y
   [**Atmosphère**](https://github.com/Atmosphere-NX/Atmosphere).
-- [**Mesa**](https://mesa3d.org) y **libdrm_nouveau**, para OpenGL ES en la GPU de la Switch.
+- [**deko3d**](https://github.com/devkitPro/deko3d) de fincs y devkitPro, la API gráfica de la
+  Switch con la que el port dibuja desde la 0.5.0, y **UAM**, el compilador de shaders de fincs para
+  ella, como la librería [**libuam**](https://github.com/averne/libuam) de averne, que compila los
+  shaders del juego en la consola.
+- [**Mesa**](https://mesa3d.org) y **libdrm_nouveau**, para OpenGL ES en la GPU de la Switch, la API
+  gráfica de respaldo (UAM también está hecho sobre el compilador GLSL de Mesa y el generador de
+  código de nouveau).
+- [**zlib**](https://zlib.net) (su `inffast.c`, adaptado) para leer los datos del juego de forma nativa.
 - [**stb**](https://github.com/nothings/stb) de Sean Barrett (dibujo de texto, descompresión del APK, el ícono de tu APK).
-- **Barlow Condensed** de Jeremy Tribby (licencia SIL Open Font), usada en el banner y el ícono.
+- **Barlow Condensed** de Jeremy Tribby (licencia SIL Open Font), usada en el banner, el ícono y los
+  banners de los logros de la comunidad.
+- La capa GL sobre deko3d y el actualizador del juego están adaptados del propio
+  [port de Spider-Man 2 (Xbox)](https://github.com/SantiBros/SpiderMan2-2004-NX) de SantiBros, y el
+  actualizador sigue también a su [port de Pepperland](https://github.com/SantiBros/Pepperland-NX)
+  (los dos con licencia MIT, como este).
 
 La lista completa con licencias está en [THIRD_PARTY.md](THIRD_PARTY.md).
 

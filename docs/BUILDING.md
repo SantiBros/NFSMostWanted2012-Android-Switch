@@ -23,8 +23,23 @@ cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMA
 cmake --build build-switch -j
 ```
 
-The result is `build-switch/NFSMostWanted2012-<version>.nro`. Copy it to `sd:/switch/NFSMostWanted2012/` (or
+The result is `build-switch/NFSMostWanted2012.nro`. Copy it to `sd:/switch/NFSMostWanted2012/` (or
 pack a release with `tools/make_release.py`).
+
+**deko3d and libuam (0.5.0).** The Switch build draws with deko3d (devkitPro's `deko3d` package,
+`dkp-pacman -S deko3d`) and compiles the game's shaders on the console with libuam, deko3d's shader
+compiler, which devkitPro has no package of. `bash tools/build_libuam.sh` builds it once (a fixed
+commit of [averne/libuam](https://github.com/averne/libuam)) into `$DEVKITPRO/portlibs/switch`; it
+needs meson, ninja, bison, flex and Python's mako, and devkitPro's `dkp-meson-scripts`. CMake links
+it as one object whose only global symbols are its `uam_` functions (`uam_private.o`), because
+switch-mesa's libEGL carries another copy of Mesa's GLSL compiler. Mesa's OpenGL ES stays linked as
+the backup graphics API.
+
+**Tests on a PC.** `tools/dkshaders/dkshaders.cpp` rewrites the game's dumped shaders
+(`NFSMW_DUMP_SHADERS=<folder>` on the desktop build) for deko3d and compiles them with a host build
+of libuam, as the console does (the command is at its top). `bash tools/tests/update_test.sh` tests the
+in-game updater's own parts against a local server, and `tools/tests/clock_governor_test.cpp` the
+CPU clock Auto (the commands are at their tops).
 
 ## Desktop test build (Linux)
 
@@ -34,7 +49,10 @@ NFSMW_ROOT=<port folder> ./build/nfsmw --frames 300 --screenshot-every 30
 ```
 
 `<port folder>` has the same layout as on the Switch (`game/` with the OBB, `lib/` and
-`assets/`; `save/` is created), so a folder made by `prepare_sd.py` works for both.
+`assets/`; `save/` is created), so a folder made by `tools/prepare_sd.py` works for both.
+`NFSMW_UPDATE_SERVER=<port>` points the debug menu's UPDATES page at a local test server
+(`tools/tests/update_test_server.py`) instead of GitHub; `NFSMW_SELF=<name>.nro` names the `.nro` it
+replaces in the port's folder.
 
 It renders off-screen with Mesa at 1280x720 (`--width 1920 --height 1080` for the docked size)
 and writes PNG screenshots. `NFSMW_WAV=out.wav` records the audio.
@@ -114,21 +132,24 @@ out of the repository. `python3 tools/make_release.py` packs everything into one
 GitHub release, with no game files:
 
 ```
-NFSMostWanted2012-<version>.zip
-├── switch/NFSMostWanted2012/   goes on the SD card
-│   ├── NFSMostWanted2012-<version>.nro   the port (plain icon)
-│   ├── README.txt              the player's guide: the folder, install, controls, debug menu,
-│   │                           troubleshooting, what's new, build version and SHA-256
-│   ├── LICENSES.txt            the open-source components and their full licenses
-│   ├── game/                   empty: the player's own game files go here
-│   ├── save/progress/, save/settings/   empty: the game's saves go here
-│   └── source/                 this repository's source code (not needed to play)
-└── prepare_sd.py               run on a computer to fill game/
+NFSMostWanted2012-<version>.zip     THE download
+└── switch/NFSMostWanted2012/       goes on the SD card
+    ├── NFSMostWanted2012.nro       the port (plain icon; one name for every version)
+    ├── README.txt                  the player's guide: the folder, install, controls, debug menu,
+    │                               graphics API, updating, troubleshooting, what's new, SHA-256
+    ├── LICENSES.txt                the open-source components and their full licenses
+    └── game/PUT_YOUR_GAME_HERE.txt where the player's APK and OBB go
+NFSMostWanted2012-<version>.nro     the same .nro on its own: what the in-game updater downloads
+NFSMostWanted2012-<version>-symbols.elf   the build's symbols
 ```
 
-Next to the zip it writes `NFSMostWanted2012-<version>-symbols.elf`, the symbols of that exact
+`save/`, `cache/`, `logs/` and `settings.ini` are made by the port at its first start. Since 0.5.0
+the zip has no `source/` copy (the source is on GitHub and in the release's "Source code" archives)
+and no `prepare_sd.py` (it is in `tools/`).
+
+The symbols file is the symbols of that exact
 build (from `build-switch/nfsmw.elf`, without debug sections). Attach it to the release as well:
-a crash report in `log.txt` gives addresses as offsets in the port's code (`nfsmw.elf+0x...`), and
+a crash report in the log gives addresses as offsets in the port's code (`nfsmw.elf+0x...`), and
 `aarch64-none-elf-addr2line -f -C -e NFSMostWanted2012-<version>-symbols.elf 0x...` names the
 function.
 
@@ -137,19 +158,23 @@ the version, date and checksum filled in; its "What's new" section is the change
 `LICENSES.txt` is generated from the component list in `tools/make_release.py` and the license
 texts (`res/licenses/` for the components devkitPro provides). For each release, update
 `NFSMW_VERSION` at the top of `CMakeLists.txt` (it sets the version shown in the Homebrew
-Menu, the `.nro` and zip file names and the first line of `log.txt`) and add the version to
+Menu and the `.nro`'s NACP, which the in-game updater compares with the release; the zip and the
+`.nro` asset's names; and the first line of `logs/log.txt`) and add the version to
 the "What's new" section.
 
 Players copy `switch/` onto the root of the SD card and put their APK and OBB into `game/`; the
-port sets itself up at the first start (`prepare_sd.py` is optional).
+port sets itself up at the first start (`tools/prepare_sd.py` is optional).
 
-Then create a GitHub release with the tag `v<version>` and attach the zip and the symbols file.
-The release notes (English, then Spanish) follow the same order every time:
+Then create a GitHub release with the tag `v<version>` (the in-game updater only takes a release whose
+tag names the same version as its `.nro`, and skips drafts and pre-releases) and attach the zip, the
+`.nro` and the symbols file. The release notes (English, then Spanish) follow the same order every time:
 
 1. One line on what the version brings, then the "No game files are included" box.
 2. **"Which file do I download?" / "¿Qué archivo descargo?"**, a table: the zip is the only file
-   players need; the `-symbols.elf` is for developers (crash reports); "Source code" is added by
-   GitHub and has nothing to play with.
+   players need; the `.nro` is what the in-game updater downloads (it can also replace the `.nro` by
+   hand); the `-symbols.elf` is for developers (crash reports); "Source code" is added by GitHub and
+   has nothing to play with. The table lists each file's SHA-256: GitHub also shows it as the
+   asset's digest, which the updater checks.
 3. What's new (from [CHANGELOG.md](../CHANGELOG.md), in players' words), how to install, updating
    from the previous version, known issues.
 4. At the end, the `.nro`'s SHA-256 (as `make_release.py` prints it).

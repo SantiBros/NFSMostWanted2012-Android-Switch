@@ -125,14 +125,19 @@ void remove_old_doc(const std::string& p) {
         remove_file(p);
 }
 
+// The .nro's name since 0.5.0: one name for every version.
+constexpr const char* kNroName = "NFSMostWanted2012.nro";
+
 // "1.2.3" -> {1, 2, 3}; false if the text is not a version.
 bool parse_version(const std::string& v, int out[3]) {
     return std::sscanf(v.c_str(), "%d.%d.%d", &out[0], &out[1], &out[2]) == 3;
 }
 // An older version of the port: its .nro under an earlier name (nfsmw.nro,
 // NFSMostWanted.nro, NFSMostWanted-<version>.nro), or NFSMostWanted2012-<version>.nro
-// with a lower version than this one. Never the .nro that is running, never a
-// newer version, and nothing at all when the running .nro is not known.
+// (0.2.0 - 0.4.0) with a lower version than this one, or this one's own version
+// when the running .nro has the name of 0.5.0 on (NFSMostWanted2012.nro). Never
+// the .nro that is running, never a newer version, and nothing at all when the
+// running .nro is not known.
 bool is_old_port_nro(const std::string& name) {
     if (g_self.empty() || name == g_self || name.size() < 5 || name.compare(name.size() - 4, 4, ".nro") != 0) return false;
     if (name == "nfsmw.nro" || name == "NFSMostWanted.nro" || starts_with(name, "NFSMostWanted-")) return true;
@@ -141,7 +146,8 @@ bool is_old_port_nro(const std::string& name) {
     if (!starts_with(name, prefix) || !parse_version(name.substr(prefix.size(), name.size() - 4 - prefix.size()), theirs) ||
         !parse_version(NFSMW_VERSION, ours))
         return false;
-    return std::lexicographical_compare(theirs, theirs + 3, ours, ours + 3);
+    if (std::lexicographical_compare(theirs, theirs + 3, ours, ours + 3)) return true;
+    return ::strcasecmp(g_self.c_str(), kNroName) == 0 && std::equal(theirs, theirs + 3, ours);
 }
 
 std::vector<std::string> previous_roots() {
@@ -218,11 +224,45 @@ void adopt_previous_folders() {
     }
 }
 
+// What 0.5.0 changed in the folder (like the Spider-Man 2 and Pepperland
+// ports'): the save states and achievements go into save/ (everything to back
+// up in one folder), and what earlier releases shipped that the port does not
+// use is removed: the copy of the source code (source/, on GitHub instead) and
+// prepare_sd.py, which the release zip put at the root of the SD card. Each is
+// only removed when it is this port's own file.
+bool is_our_prepare_sd(const std::string& p) {
+    FILE* f = std::fopen(p.c_str(), "rb");
+    if (!f) return false;
+    char head[512] = {};
+    const size_t n = std::fread(head, 1, sizeof head - 1, f);
+    std::fclose(f);
+    head[n] = 0;
+    return std::strstr(head, "NFS Most Wanted 2012 port") && std::strstr(head, "#!/usr/bin/env python3");
+}
+void tidy_050() {
+    const std::string r = g_root;
+    move(r + "/states", states_dir());
+    move(r + "/achievements.txt", achievements_file());
+    if (exists(r + "/source/src/game/paths.cpp") && exists(r + "/source/CMakeLists.txt") &&
+        exists(r + "/source/src/hle/gles.cpp")) {
+        LOGI("folders: removing source/ (the copy of the port's source code that earlier releases put here; it is "
+             "on GitHub)");
+        remove_tree(r + "/source");
+        if (exists(r + "/source")) LOGW("folders: some of source/ could not be removed; you can delete it");
+    }
+#if defined(__SWITCH__)
+    // the release zip's root went to the SD card's root
+    const std::string sd_root = r.substr(0, r.find(":/") + 2);
+    if (r.find(":/") != std::string::npos && is_our_prepare_sd(sd_root + "prepare_sd.py")) remove_file(sd_root + "prepare_sd.py");
+#endif
+}
+
 void migrate() {
     // The .nro of an earlier version next to this one: the Homebrew Menu could
     // keep starting it.
     for (const std::string& n : list(g_root))
         if (is_old_port_nro(n)) remove_file(g_root + "/" + n);
+    tidy_050();
 
     const std::string r = g_root, pkg = kPackage, obb_file = obb_name(), fs = r + "/fs", save = save_dir();
     const std::string old_docs[] = {r + "/PUT YOUR OBB FILE HERE.txt", r + "/CHANGELOG.txt", game_dir() + "/README.txt",
@@ -318,7 +358,26 @@ std::string save_dir() { return root() + "/save"; }
 std::string progress_dir() { return save_dir() + "/progress"; }
 std::string settings_dir() { return save_dir() + "/settings"; }
 std::string settings_file() { return root() + "/settings.ini"; }
-std::string log_file() { return root() + "/log.txt"; }
+std::string states_dir() { return save_dir() + "/states"; }
+std::string achievements_file() { return save_dir() + "/achievements.txt"; }
+std::string log_dir() { return root() + "/logs"; }
+std::string log_file() { return log_dir() + "/log.txt"; }
+
+void rotate_logs() {
+    static bool done = false;
+    if (done || root().empty()) return;
+    done = true;
+    const std::string d = log_dir();
+    make_dirs(d);
+    std::remove((d + "/older-log.txt").c_str());
+    std::rename((d + "/previous-log.txt").c_str(), (d + "/older-log.txt").c_str());
+    std::rename((d + "/log.txt").c_str(), (d + "/previous-log.txt").c_str());
+    // 0.4.0 and before: log.txt (and log-2.txt) beside the .nro
+    if (exists(root() + "/log.txt") && !exists(d + "/previous-log.txt"))
+        std::rename((root() + "/log.txt").c_str(), (d + "/previous-log.txt").c_str());
+    std::remove((root() + "/log.txt").c_str());
+    std::remove((root() + "/log-2.txt").c_str());
+}
 std::string cache_dir() { return root() + "/cache"; }
 
 std::string obb() {

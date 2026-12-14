@@ -137,8 +137,9 @@ void save() {
                  "# The game's detail level: highest, high, medium (recommended) or low.\n"
                  "# Takes effect the next time the game starts.\n"
                  "quality=%s\n"
-                 "# Switch clocks in MHz, or stock (the console's normal clocks; recommended).\n"
-                 "# cpu_clock: 1020, 1224, 1428, 1581 or 1785. Higher = faster game, more heat.\n"
+                 "# Switch clocks in MHz, or stock (the console's normal clocks).\n"
+                 "# cpu_clock: auto (recommended: the console's own 1020 while that holds 30 FPS,\n"
+                 "# one step higher only while the game needs it), or 1020, 1224, 1428, 1581, 1785.\n"
                  "# gpu_clock: auto (460.8 handheld, stock docked), 307.2, 384, 460.8, 614.4 or 768.\n"
                  "# mem_clock: 1331.2 or 1600.\n"
                  "cpu_clock=%s\n"
@@ -172,6 +173,13 @@ void save() {
                  "# A notice at the top of the screen when an achievement unlocks: on or off.\n"
                  "achievement_notices=%s\n"
                  "\n"
+                 "# Graphics API: deko3d (the Switch's own; less CPU work per frame) or opengl\n"
+                 "# (Mesa, the port's API before 0.5.0). Hold ZL while the port starts for OpenGL\n"
+                 "# that time only (next start).\n"
+                 "graphics_api=%s\n"
+                 "# yes when a start on deko3d stopped before the game had drawn for half a minute,\n"
+                 "# or deko3d reported a GPU error: OpenGL is used until deko3d is chosen again.\n"
+                 "deko3d_failed=%s\n"
                  "# Run the game's graphics calls on their own CPU core (next start).\n"
                  "gl_thread=%s\n"
                  "# Remember which parts of the game's code were translated for the Switch's CPU\n"
@@ -186,7 +194,9 @@ void save() {
                  quality_text(v.quality), clock_text(v.cpu_khz).c_str(), clock_text(v.gpu_khz).c_str(),
                  clock_text(v.mem_khz).c_str(), v.loading_boost ? "on" : "off", times_text(v.anisotropy).c_str(),
                  times_text(v.msaa).c_str(), effects_text(v.effects), overlay_text(v.overlay), vibration_text(v.vibration), v.sound_volume,
-                 music_text(v.custom_music), v.achievement_notices ? "on" : "off", v.gl_thread ? "on" : "off", v.jit_cache ? "on" : "off",
+                 music_text(v.custom_music), v.achievement_notices ? "on" : "off",
+                 v.graphics_api == kApiOpenGL ? "opengl" : "deko3d", v.deko3d_failed ? "yes" : "no",
+                 v.gl_thread ? "on" : "off", v.jit_cache ? "on" : "off",
                  v.direct_memory ? "on" : "off");
     std::fclose(f);
 }
@@ -201,7 +211,7 @@ void load() {
         return;
     }
     bool has_perf = false, has_sound = false, has_jit = false, has_boost = false, has_gfx = false, has_032 = false,
-         has_040 = false;
+         has_040 = false, has_050 = false;
     char line[256];
     while (std::fgets(line, sizeof line, f)) {
         char key[64] = {}, val[64] = {};
@@ -216,7 +226,7 @@ void load() {
         } else if (!std::strcmp(key, "vsync")) v.vsync = parse_bool(val);
         else if (!std::strcmp(key, "scene_resolution")) v.scene_scale = std::clamp(std::atoi(val), 50, 100);
         else if (!std::strcmp(key, "quality")) v.quality = parse_quality(val);
-        else if (!std::strcmp(key, "cpu_clock")) v.cpu_khz = parse_clock(val, false);
+        else if (!std::strcmp(key, "cpu_clock")) v.cpu_khz = parse_clock(val, true);
         else if (!std::strcmp(key, "gpu_clock")) v.gpu_khz = parse_clock(val, true);
         else if (!std::strcmp(key, "mem_clock")) v.mem_khz = parse_clock(val, false);
         else if (!std::strcmp(key, "loading_boost")) {
@@ -241,6 +251,11 @@ void load() {
             has_040 = true;
         }
         else if (!std::strcmp(key, "achievement_notices")) v.achievement_notices = parse_bool(val);
+        else if (!std::strcmp(key, "graphics_api")) {
+            v.graphics_api = !std::strcmp(val, "opengl") || !std::strcmp(val, "gl") ? kApiOpenGL : kApiDeko3d;
+            has_050 = true;
+        }
+        else if (!std::strcmp(key, "deko3d_failed")) v.deko3d_failed = parse_bool(val);
         else if (!std::strcmp(key, "gl_thread")) v.gl_thread = parse_bool(val);
         else if (!std::strcmp(key, "jit_cache")) {
             v.jit_cache = parse_bool(val);
@@ -252,14 +267,20 @@ void load() {
     v.cpu_khz = snap(v.cpu_khz, {1020000, 1224000, 1428000, 1581000, 1785000});
     v.gpu_khz = snap(v.gpu_khz, {307200, 384000, 460800, 614400, 768000});
     v.mem_khz = snap(v.mem_khz, {1331200, 1600000});
-    if (!has_perf || !has_sound || !has_jit || !has_boost || !has_gfx || !has_032 || !has_040) save();  // older file: add the settings it does not have yet
+    if (!has_050 && v.cpu_khz == kClockStock) {
+        // stock was the default before 0.5.0: auto starts there and goes higher only when the game needs it
+        v.cpu_khz = kClockAuto;
+        LOGI("settings: CPU clock stock -> auto (0.5.0's default; a fixed clock can still be chosen)");
+    }
+    if (!has_perf || !has_sound || !has_jit || !has_boost || !has_gfx || !has_032 || !has_040 || !has_050) save();  // older file: add the settings it does not have yet
     g_startup = v;
     LOGI("settings: fps limit %s, vsync %s, 3D resolution %d%%, quality %s, clocks cpu %s gpu %s mem %s, loading boost "
-         "%s, anisotropic filtering %s, anti-aliasing %s, phone effects %s, vibration %s, custom music %s",
+         "%s, anisotropic filtering %s, anti-aliasing %s, phone effects %s, vibration %s, custom music %s, graphics %s%s",
          v.fps_limit ? std::to_string(v.fps_limit).c_str() : "off", v.vsync ? "on" : "off", v.scene_scale,
          quality_text(v.quality), clock_text(v.cpu_khz).c_str(), clock_text(v.gpu_khz).c_str(),
          clock_text(v.mem_khz).c_str(), v.loading_boost ? "on" : "off", times_text(v.anisotropy).c_str(),
-         times_text(v.msaa).c_str(), effects_text(v.effects), vibration_text(v.vibration), music_text(v.custom_music));
+         times_text(v.msaa).c_str(), effects_text(v.effects), vibration_text(v.vibration), music_text(v.custom_music),
+         v.graphics_api == kApiOpenGL ? "opengl" : "deko3d", v.deko3d_failed ? " (deko3d failed once: OpenGL)" : "");
 }
 
 }  // namespace game::prefs

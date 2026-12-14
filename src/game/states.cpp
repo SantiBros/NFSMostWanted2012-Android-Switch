@@ -275,7 +275,7 @@ struct File {
     std::vector<u8> pic;   // kPicW x kPicH RGB, or empty
 };
 
-std::string dir() { return paths::root() + "/states"; }
+std::string dir() { return paths::states_dir(); }
 std::string file_path(int slot) { return dir() + "/slot" + std::to_string(slot + 1) + ".state"; }
 
 void put_u32(std::vector<u8>& o, u32 v) { o.insert(o.end(), {(u8)v, (u8)(v >> 8), (u8)(v >> 16), (u8)(v >> 24)}); }

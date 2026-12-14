@@ -1,9 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(nfsmw_loader CXX C)
 
-# The port's version: shown in the Homebrew Menu / Sphaira, in the .nro and zip
-# file names (NFSMostWanted2012-<version>.nro) and at the top of log.txt.
-set(NFSMW_VERSION "0.4.0")
+# The port's version: shown in the Homebrew Menu / Sphaira, in the release zip's
+# name (NFSMostWanted2012-<version>.zip), at the top of logs/log.txt, and compared
+# with GitHub's releases by the in-game updater.
+set(NFSMW_VERSION "0.5.0")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -90,6 +91,9 @@ set(CORE_SOURCES
   src/game/achievements.cpp
   src/game/port_menu.cpp
   src/game/states.cpp
+  src/game/graphics_api.cpp
+  src/game/update.cpp
+  src/game/update_core.cpp
   src/platform/thread.cpp
   src/main.cpp
 )
@@ -97,8 +101,27 @@ set(CORE_SOURCES
 if(NINTENDO_SWITCH)
   # ---- Nintendo Switch (devkitPro / libnx) ----------------------------------
   # cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake
+  # 0.5.0: deko3d, the Switch's own graphics API (src/gfx: GLES2 on deko3d, the game's GLSL rewritten for it and
+  # compiled on the console by libuam), with Mesa's OpenGL ES as the backup.
+  find_library(NFSMW_UAM_LIB uam PATHS $ENV{DEVKITPRO}/portlibs/switch/lib /opt/devkitpro/portlibs/switch/lib)
+  if(NOT NFSMW_UAM_LIB)
+    message(FATAL_ERROR "libuam (deko3d's shader compiler) not found: build it with tools/build_libuam.sh")
+  endif()
+  # libuam carries its own copy of Mesa's GLSL compiler, as switch-mesa's libEGL does (another version): it is
+  # linked as one object whose only global symbols are its uam_ functions (its COMDAT groups made plain sections
+  # first), so the two copies never meet.
+  get_filename_component(_a64_bin ${CMAKE_CXX_COMPILER} DIRECTORY)
+  set(NFSMW_UAM_OBJ ${CMAKE_CURRENT_BINARY_DIR}/uam_private.o)
+  add_custom_command(OUTPUT ${NFSMW_UAM_OBJ}
+    COMMAND ${_a64_bin}/aarch64-none-elf-ld -r --force-group-allocation --whole-archive ${NFSMW_UAM_LIB}
+            -o ${CMAKE_CURRENT_BINARY_DIR}/uam_all.o
+    COMMAND ${_a64_bin}/aarch64-none-elf-objcopy -w --keep-global-symbol=uam_* ${CMAKE_CURRENT_BINARY_DIR}/uam_all.o
+            ${NFSMW_UAM_OBJ}
+    COMMAND ${CMAKE_COMMAND} -E remove ${CMAKE_CURRENT_BINARY_DIR}/uam_all.o
+    DEPENDS ${NFSMW_UAM_LIB}
+    COMMENT "libuam as one object with only its uam_ symbols")
   add_executable(nfsmw ${CORE_SOURCES} src/platform/platform_switch.cpp src/platform/audio_switch.cpp
-                       src/platform/switch_heap.cpp)
+                       src/platform/switch_heap.cpp src/gfx/dk_gles.cpp src/gfx/dk_glsl.cpp ${NFSMW_UAM_OBJ})
   # Every malloc in the program goes through src/platform/switch_heap.cpp
   # (blocks of 1 MiB and more in their own region of the heap: issue #1).
   target_link_options(nfsmw PRIVATE
@@ -111,16 +134,16 @@ if(NINTENDO_SWITCH)
   # The game's GL calls go straight to the GLESv2 entry points.
   find_package(OpenGL REQUIRED)
   find_library(NFSMW_GLESV2 GLESv2 REQUIRED)
-  target_link_libraries(nfsmw PRIVATE dynarmic ${NFSMW_GLESV2} OpenGL::EGL nx)
+  target_link_libraries(nfsmw PRIVATE dynarmic deko3d ${NFSMW_GLESV2} OpenGL::EGL nx)
   nx_generate_nacp(nfsmw.nacp
     NAME "NFS Most Wanted 2012 Loader"
     AUTHOR "SantiBros"
     VERSION "${NFSMW_VERSION}")
-  # The port's file name on the SD card: sd:/switch/NFSMostWanted2012/NFSMostWanted2012-<version>.nro
-  # (it finds its files in the folder it is started from, so both can be renamed).
-  # res/romfs is built into the .nro: the /proc and /sys files the game reads.
+  # The port's file name on the SD card: sd:/switch/NFSMostWanted2012/NFSMostWanted2012.nro, one name for every
+  # version since 0.5.0 (a forwarder keeps working after an update; it finds its files in the folder it is started
+  # from, so both can be renamed). res/romfs is built into the .nro: the /proc and /sys files the game reads.
   nx_create_nro(nfsmw
-    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/NFSMostWanted2012-${NFSMW_VERSION}.nro
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/NFSMostWanted2012.nro
     NACP nfsmw.nacp
     ICON ${CMAKE_CURRENT_SOURCE_DIR}/res/icon.jpg
     ROMFS ${CMAKE_CURRENT_SOURCE_DIR}/res/romfs)

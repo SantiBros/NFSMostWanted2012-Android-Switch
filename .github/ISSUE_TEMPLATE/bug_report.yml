@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: Port version
-      description: Shown in the Homebrew Menu and on the first line of log.txt.
+      description: Shown in the Homebrew Menu, on the debug menu's UPDATES page and on the first line of logs/log.txt.
       placeholder: "0.3.0"
     validations:
       required: true
@@ -54,8 +54,8 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: log.txt
-      description: Attach `switch/NFSMostWanted2012/log.txt` (drag the file here), or paste it.
+      label: Logs
+      description: Attach `switch/NFSMostWanted2012/logs/log.txt` (drag the file here), or paste it. If the port crashed and you started it again since, attach `logs/previous-log.txt` too (0.4.0 and earlier keep one `log.txt` beside the .nro).
     validations:
       required: true
   - type: checkboxes

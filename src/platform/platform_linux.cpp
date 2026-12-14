@@ -72,6 +72,16 @@ bool finish_setup_screen(const std::string&, bool) {
     return false;  // the desktop build carries on in the same process
 }
 
+// The desktop draws with OpenGL ES (EGL) whatever is chosen: deko3d is the Switch's.
+namespace {
+const std::string g_gl_info = "OpenGL ES (EGL)";
+}
+void gl_choose(GraphicsApi, const std::string&) {}
+GraphicsApi gl_api() { return GraphicsApi::kOpenGL; }
+const std::string& gl_info() { return g_gl_info; }
+bool gl_failed() { return false; }
+std::string gl_stats() { return {}; }
+
 #if defined(NFSMW_NO_GL)
 // Smoke-test build without a GPU (used for the ARM64 cross build under
 // qemu): every GL entry point is a no-op returning 0.

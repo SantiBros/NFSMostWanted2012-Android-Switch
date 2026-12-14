@@ -17,9 +17,12 @@ enum Quality : int { kQualityHighest = 0, kQualityHigh, kQualityMedium, kQuality
 enum Overlay : int { kOverlayOff = 0, kOverlayFps, kOverlayFull };
 enum Effects : int { kEffectsGame = 0, kEffectsHigh, kEffectsHighest };
 enum Vibration : int { kVibrationOff = 0, kVibrationLow, kVibrationNormal, kVibrationStrong };
+enum Api : int { kApiOpenGL = 0, kApiDeko3d = 1 };  // as platform::GraphicsApi
 // Clock settings, in kHz. Special values:
 constexpr int kClockStock = 0;  // whatever the console's own profile uses
-constexpr int kClockAuto = -1;  // GPU only: 460.8 MHz handheld, stock docked
+// GPU: 460.8 MHz handheld, stock docked. CPU (0.5.0): the lowest CPU clock that
+// holds the frame rate, raised and lowered while the game runs (game/clock_governor.h).
+constexpr int kClockAuto = -1;
 
 struct Values {
     // Gyro steering
@@ -32,10 +35,11 @@ struct Values {
     bool vsync = true;
     int scene_scale = 100;   // 3D scene resolution in % of the screen (50-100)
     int quality = kQualityMedium;
-    // Switch clocks: stock by default. With the GL thread, the GL call filter
-    // and direct memory access the port is meant to run at the console's
-    // normal clocks; higher ones are there for anyone who wants more headroom.
-    int cpu_khz = kClockStock;
+    // Switch clocks. CPU: auto by default (0.5.0): the console's own 1020 MHz
+    // while that holds 30 FPS, one step up only while it does not, back down
+    // when the game no longer needs it. Fixed clocks are there for anyone who
+    // wants them.
+    int cpu_khz = kClockAuto;
     int gpu_khz = kClockStock;
     int mem_khz = kClockStock;
     // While the game loads (loading screens, a car in the garage), the CPU runs
@@ -62,6 +66,11 @@ struct Values {
     int custom_music = 1;
     // 0.4.0: a notice when an achievement unlocks (game/achievements.h).
     bool achievement_notices = true;
+    // 0.5.0: the graphics API (platform::GraphicsApi): deko3d, the Switch's own, or OpenGL through Mesa. A start
+    // on deko3d that stops before the game has drawn for half a minute, or a GPU error, sets deko3d_failed: OpenGL
+    // from the next start until deko3d is chosen again (debug menu). Takes effect at start-up.
+    int graphics_api = kApiDeko3d;
+    bool deko3d_failed = false;
     bool gl_thread = true;   // run GL calls on their own thread (takes effect at start-up)
     bool jit_cache = true;   // remember translated code and translate it ahead (core/jit_cache.h; start-up)
     bool direct_memory = true;  // Switch JIT: direct guest memory access (start-up)

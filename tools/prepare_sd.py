@@ -23,16 +23,16 @@ game artwork.
 
 Result (--out is the port's folder on the SD card, normally sd:/switch/NFSMostWanted2012):
 
-    NFSMostWanted2012-<version>.nro   the port (with --nro)
+    NFSMostWanted2012.nro         the port (with --nro)
     game/                         files from your copy of the game
       main.1003128.com.ea.games.nfs13_row.obb   the OBB, unchanged
       lib/                        the 5 armeabi-v7a libraries from the APK
       assets/                     the APK's assets/ folder
     save/progress/, save/settings/   written by the game (your progress)
-    settings.ini, log.txt         created by the port
+    save/, cache/, logs/, settings.ini   created by the port
 
 Usage:
-    python3 prepare_sd.py --apk NFS_MW.apk --obb main.1003128.com.ea.games.nfs13_row.obb --nro NFSMostWanted2012-0.3.0.nro --out E:/switch/NFSMostWanted2012
+    python3 prepare_sd.py --apk NFS_MW.apk --obb main.1003128.com.ea.games.nfs13_row.obb --nro NFSMostWanted2012.nro --out E:/switch/NFSMostWanted2012
 """
 import argparse
 import hashlib

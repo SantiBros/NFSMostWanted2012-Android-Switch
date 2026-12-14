@@ -59,6 +59,8 @@ void game_ticked();                        // main thread, each game frame (load
 bool game_running();
 bool loading_now();
 bool boosting_now();
+// The CPU clock "Auto" chooses now, in kHz (game/clock_governor.h).
+u32 governor_khz();
 struct Load {
     bool screen;  // a loading screen (else a background load, e.g. a car in the garage)
     double secs;

@@ -1,4 +1,4 @@
-// Nintendo Switch backend (libnx + Mesa/nouveau EGL).
+// Nintendo Switch backend (libnx; graphics: deko3d through gfx/dk_gles.cpp, or Mesa/nouveau EGL).
 //
 // Run the .nro in "title takeover" mode (hold R while starting a game, then
 // open the Homebrew Menu): applet mode only gives homebrew ~440 MB, which is
@@ -20,6 +20,7 @@
 
 #include "core/crash.h"
 #include "core/jit_cache.h"
+#include "gfx/dk_gles.h"
 #include "platform/platform.h"
 
 // ---- crash reports (core/crash.h) ---------------------------------------------
@@ -216,7 +217,25 @@ void preferred_display_size(int& width, int& height) {
     }
 }
 
-bool gl_init(int width, int height) {
+// ---- graphics: deko3d (gfx/dk_gles.cpp), or OpenGL ES through Mesa's EGL -------------
+namespace {
+GraphicsApi g_want_api = GraphicsApi::kDeko3d;
+std::string g_shader_cache;
+bool g_dk = false;  // deko3d draws
+std::string g_gl_info = "not set up yet";
+}  // namespace
+
+void gl_choose(GraphicsApi api, const std::string& shader_cache) {
+    g_want_api = api;
+    g_shader_cache = shader_cache;
+}
+GraphicsApi gl_api() { return g_dk ? GraphicsApi::kDeko3d : GraphicsApi::kOpenGL; }
+const std::string& gl_info() { return g_gl_info; }
+bool gl_failed() { return g_dk && dkgles::Failed(); }
+std::string gl_stats() { return g_dk ? dkgles::Stats() : std::string(); }
+
+namespace {
+bool egl_init(int width, int height) {
     g_dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (g_dpy == EGL_NO_DISPLAY || !eglInitialize(g_dpy, nullptr, nullptr)) {
         LOGE("eglInitialize failed: 0x%X", eglGetError());
@@ -248,14 +267,47 @@ bool gl_init(int width, int height) {
     LOGI("EGL ready (%s), %dx%d", eglQueryString(g_dpy, EGL_VENDOR), width, height);
     return true;
 }
+}  // namespace
 
-void gl_swap() { eglSwapBuffers(g_dpy, g_surf); }
+bool gl_init(int width, int height) {
+    g_w = width;
+    g_h = height;
+    std::string why = "OpenGL chosen";
+    if (g_want_api == GraphicsApi::kDeko3d) {
+        dkgles::SetShaderCache(g_shader_cache);
+        if (dkgles::Init(width, height, why)) {
+            g_dk = true;
+            g_gl_info = "deko3d";
+            LOGI("graphics: deko3d (the Switch's own graphics API), %dx%d; compiled shaders kept in %s", width, height,
+                 g_shader_cache.c_str());
+            return true;
+        }
+        LOGW("graphics: deko3d did not start (%s): OpenGL instead", why.c_str());
+        why = "deko3d did not start: " + why;
+    }
+    if (!egl_init(width, height)) return false;
+    g_gl_info = g_want_api == GraphicsApi::kDeko3d ? "OpenGL (" + why + ")" : "OpenGL";
+    LOGI("graphics: %s", g_gl_info.c_str());
+    return true;
+}
+
+void gl_swap() {
+    if (g_dk) dkgles::SwapBuffers();
+    else eglSwapBuffers(g_dpy, g_surf);
+}
 
 namespace {
 int g_swap_interval = 1;  // re-applied to a re-created surface
 }
 
 bool gl_resize(int width, int height) {
+    if (g_dk) {
+        if (!dkgles::Resize(width, height))
+            fatal("The display could not be set up again after docking or undocking (deko3d). The next start uses "
+                  "OpenGL if this happens again.");
+        g_w = width, g_h = height;
+        return true;
+    }
     NWindow* win = nwindowGetDefault();
     u32 old_w = 0, old_h = 0;
     nwindowGetDimensions(win, &old_w, &old_h);
@@ -281,6 +333,13 @@ bool gl_resize(int width, int height) {
 }
 
 int gl_set_swap_interval(int interval) {
+    if (g_dk) {
+        const int n = std::clamp(interval, 0, 2);
+        dkgles::SwapInterval(n);
+        g_swap_interval = n;
+        LOGI("swap interval %d (asked %d, deko3d)", n, interval);
+        return n;
+    }
     EGLint lo = 0, hi = 1;
     eglGetConfigAttrib(g_dpy, g_cfg, EGL_MIN_SWAP_INTERVAL, &lo);
     eglGetConfigAttrib(g_dpy, g_cfg, EGL_MAX_SWAP_INTERVAL, &hi);
@@ -294,10 +353,14 @@ int gl_set_swap_interval(int interval) {
     return n;
 }
 
-void* gl_get_proc(const char* name) { return (void*)eglGetProcAddress(name); }
+void* gl_get_proc(const char* name) { return g_dk ? dkgles::GetProcAddress(name) : (void*)eglGetProcAddress(name); }
 
-void gl_release_current() { eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT); }
-bool gl_make_current() { return eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) == EGL_TRUE; }
+// deko3d is not tied to a thread: nothing to hand over (every GL call still runs on one thread at a time, the GL
+// thread's when there is one)
+void gl_release_current() {
+    if (!g_dk) eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+}
+bool gl_make_current() { return g_dk || eglMakeCurrent(g_dpy, g_surf, g_surf, g_ctx) == EGL_TRUE; }
 
 void clocks_exit();
 

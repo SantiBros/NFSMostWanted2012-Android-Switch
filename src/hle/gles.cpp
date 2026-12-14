@@ -1191,6 +1191,23 @@ void f_glLinkProgram(u32 prog) {
     if (g_program == (s64)prog) g_cur_uniforms = &g_uniforms[prog];
     g_glLinkProgram(prog);
     glq::call(&check_program, (GLuint)prog);
+    // NFSMW_DUMP_SHADERS: which shaders each program links (programs.txt), for
+    // the deko3d shader test (tools/dkshaders).
+    static const char* dir = std::getenv("NFSMW_DUMP_SHADERS");
+    if (dir) {
+        glq::sync([&] {
+            static auto attached = (void (*)(GLuint, GLsizei, GLsizei*, GLuint*))gl_proc("glGetAttachedShaders");
+            GLuint sh[4] = {};
+            GLsizei n = 0;
+            if (attached) attached(prog, 4, &n, sh);
+            if (FILE* f = std::fopen((std::string(dir) + "/programs.txt").c_str(), "ab")) {
+                std::fprintf(f, "%u", prog);
+                for (GLsizei i = 0; i < n; i++) std::fprintf(f, " %u", sh[i]);
+                std::fprintf(f, "\n");
+                std::fclose(f);
+            }
+        });
+    }
 }
 void f_glDeleteProgram(u32 prog) {
     g_uniforms.erase(prog);

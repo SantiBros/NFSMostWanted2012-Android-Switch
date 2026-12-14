@@ -23,14 +23,15 @@ folder, and race through Fairhaven, handheld or docked.
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S4I32A0WMU)
 
-<img src="docs/images/thanks-1000.jpg" width="100%" alt="Community milestone: 1,000+ downloads and counting. Thank you! To everyone who played the port, tested it on their console, reported a bug with their log.txt or shared it: this milestone is yours.">
+<img src="docs/images/thanks-2000.jpg" width="100%" alt="Community milestone: 2,000+ downloads and counting. Thank you! To everyone who played the port, tested it on their console, reported a bug with their log.txt or shared it: this milestone is yours.">
 
 **Thank you, racers! 🏁**<br>
-Release after release, the port has now been downloaded more than 1,000 times. Every `log.txt`,
-every test on another console, every photo of a bug and every share made the next version better.
+The port has now been downloaded **more than 2,000 times**, twice the 1,000 we celebrated only a few
+releases ago. Every log, every test on another console, every photo of a bug and every share made
+the next version better, and 0.5.0 is built on them.
 
 If you're enjoying the port, a ⭐ on this repository helps more players find it. And if something
-breaks, open an [issue](../../issues) with your `log.txt`: that's where the next fix begins.<br>
+breaks, open an [issue](../../issues) with your logs (`logs/log.txt`): that's where the next fix begins.<br>
 **See you on the streets of Fairhaven!**
 
 </div>
@@ -44,20 +45,21 @@ breaks, open an [issue](../../issues) with your `log.txt`: that's where the next
 > Wii U or iOS versions of Most Wanted (2012) don't work.
 
 > [!TIP]
-> **New in 0.4.0**
-> - **Achievements**: 37 of the port's own, each with its own icon, in **Options → ACHIEVEMENTS**,
->   with progress bars and a notice when one unlocks.
-> - **Save states**: in a race, **pause → SAVE STATES**. Six slots with a picture: save the race at
->   any moment and load it again. Your career save is never touched.
-> - **Your own songs**: MP3 or FLAC files in a `music` folder play in the races with the game's
->   songs (or instead of them), and show in the pause menu's song box.
-> - **Docked map fix, for real**: the actual cause of the map that stopped loading after a few
->   events docked ([#1](../../issues/1)) was found and fixed. On the Switch the graphics driver
->   takes every texture's memory from the port's own heap; big and small pieces now have separate
->   areas, as on Android.
+> **New in 0.5.0**
+> - **deko3d**: the game is drawn with the Switch's own graphics API instead of Mesa's OpenGL driver,
+>   for less CPU work on every frame. OpenGL stays as the automatic backup (and **ZL** held at start
+>   chooses it for one start).
+> - **Updates inside the game**: debug menu → **UPDATES**. It finds the newest release here on
+>   GitHub, shows what's new, downloads it with its progress, checks it and installs it. Your saves
+>   and settings stay; if anything goes wrong, nothing is changed.
+> - **CPU clock Auto**: the console's own 1020 MHz while that holds 30 FPS, a step higher only while
+>   the game needs it, so no more fixed overclock just in case.
+> - **A tidier folder**, like the Spider-Man 2 and Pepperland ports: one `NFSMostWanted2012.nro` for
+>   every version (forwarders keep working after updates), everything to back up in `save/`, the
+>   logs in `logs/`. The first start tidies your folder by itself.
 >
-> 0.3.2 brought vibration, all 11 languages and your game's icon. All the details are in the
-> [changelog](CHANGELOG.md).
+> 0.4.0 brought achievements, save states, your own songs and the real fix for the docked map
+> ([#1](../../issues/1)). All the details are in the [changelog](CHANGELOG.md).
 
 ## Screenshots
 
@@ -130,6 +132,13 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
   ARM code goes through a CPU recompiler ([Dynarmic](https://github.com/azahar-emu/dynarmic)), because
   Switch homebrew can only run 64-bit code ([why](#faq)).
 - **720p in handheld mode, 1080p docked, and you can dock or undock while you play.**
+- **Drawn with deko3d**, the Switch's own graphics API: the game's OpenGL ES calls go to the GPU
+  without Mesa's driver in between, for less CPU work per frame. Its shaders are compiled on the
+  console once and kept. OpenGL is the automatic backup if deko3d ever fails on a console.
+- **CPU clock Auto.** The port finds the lowest CPU clock that holds 30 FPS while you play: the
+  console's own 1020 MHz when that is enough, one step higher only while the game needs it.
+- **Updates from inside the game**, from this repository's releases, with the new version's notes,
+  a progress bar and checks of the downloaded file; your progress and settings are never touched.
 - **The effects of high-end phones, at the cost of a mid-range one.** The game gives fast phones
   haze in the distance, wet and shiny roads, reflections on the cars, smoke and the engine's echo in
   tunnels; the port turns them on at its recommended detail level, without the extra objects that
@@ -163,13 +172,15 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
   (the JIT cache, kept across updates) and translates them ahead of time from then on: shorter
   loading screens and fewer stutters. While the game loads, the CPU runs at 1785 MHz, as official
   Switch games do.
-- **Fully offline.** Every online service is blocked; career, races, cars and saves work offline.
-- **Your career in one file** (`save/progress/nfstr_save.sb`): easy to back up, kept across updates.
-- **Debug menu** (ZL + ZR + Minus), four pages switched with L / R: performance (frame-rate limit,
-  VSync, CPU / GPU / memory clocks, the loading boost), graphics (detail level, phone effects,
-  anti-aliasing, anisotropic filtering, 3D resolution, a frame-rate counter), controls & sound (tilt
-  steering, vibration, volume, your songs, achievement notices) and live information (clocks,
-  temperatures, battery, loading times).
+- **Fully offline.** Every online service of the game is blocked; career, races, cars and saves work
+  offline. The port itself goes online only when you ask it to check for an update.
+- **Your career in one file** (`save/progress/nfstr_save.sb`), and everything worth backing up in
+  `save/`: kept across updates.
+- **Debug menu** (ZL + ZR + Minus), five pages switched with L / R: performance (frame-rate limit,
+  VSync, CPU / GPU / memory clocks, the loading boost), graphics (graphics API, detail level, phone
+  effects, anti-aliasing, anisotropic filtering, 3D resolution, a frame-rate counter), controls &
+  sound (tilt steering, vibration, volume, your songs, achievement notices), live information
+  (graphics API, clocks, temperatures, battery, loading times) and updates.
 - **Three crashes of the original game fixed** in the loader.
 
 ## What you need
@@ -191,8 +202,8 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
 <img src="docs/images/install-steps.png" alt="Install in 4 steps: download the zip, copy the switch folder to the SD card, add your APK and OBB to the game folder, start with R + any game" width="100%">
 
 1. **Download.** On the [Releases](../../releases) page, under **Assets**, download
-   `NFSMostWanted2012-0.4.0.zip` (not "Source code", which is only for developers) and unzip it on
-   your computer.
+   `NFSMostWanted2012-0.5.0.zip` (not the `.nro` or `-symbols.elf` files, and not "Source code",
+   which is only for developers) and unzip it on your computer.
 2. **Copy to the SD card.** Copy the `switch` folder from the zip to the root of your SD card.
 3. **Add your game.** Copy your APK and your OBB into `switch/NFSMostWanted2012/game/`. Don't unzip or
    rename them. If your copy is a single `.xapk` file, copy just that. Don't have them as files yet?
@@ -210,7 +221,7 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
 
 ```
 sd:/switch/NFSMostWanted2012/
-├── NFSMostWanted2012-0.4.0.nro   the port
+├── NFSMostWanted2012.nro         the port (the same name for every version)
 ├── README.txt                    the player's guide
 ├── LICENSES.txt                  open-source components and their licenses
 ├── game/                         YOUR game files (never share them)
@@ -218,29 +229,35 @@ sd:/switch/NFSMostWanted2012/
 │   ├── <your APK>.apk            can be deleted after the first start
 │   ├── lib/                      the game's 5 libraries, taken out of the APK
 │   └── assets/                   the APK's assets, taken out of the APK
-├── save/
+├── save/                         YOUR progress: back this folder up
 │   ├── progress/                 your career: money, reputation, cars, events
-│   └── settings/                 the game's own settings (language, ...)
+│   ├── settings/                 the game's own settings (language, ...)
+│   ├── states/                   your save states
+│   └── achievements.txt          your achievements
 ├── music/                        YOUR songs for the races (MP3, FLAC), if you add any
-├── states/                       your save states
-├── achievements.txt              your achievements
-├── cache/                        the port's own cache: makes later starts load faster (safe to delete)
-├── source/                       the port's source code (not needed to play)
-├── settings.ini                  the port's settings (also changed in the debug menu)
-└── log.txt                       what happened at the last start: attach it to bug reports
+├── cache/                        translated code and compiled shaders: faster starts (safe to delete)
+├── logs/                         log.txt and the two starts before it: attach them to bug reports
+└── settings.ini                  the port's settings (also changed in the debug menu)
 ```
 
 </details>
 
-The [full install guide](docs/INSTALL.md) covers updating, backups, the optional PC script that also
-gives the port the game's own icon, and [troubleshooting](docs/INSTALL.md#troubleshooting).
+The [full install guide](docs/INSTALL.md) covers updating, backups, the optional PC script, and
+[troubleshooting](docs/INSTALL.md#troubleshooting).
 
 ### Updating
 
-Copy the `switch` folder of the new release over the old one: `game/`, `save/` and your settings are
-kept, and the new version removes the old `.nro` by itself. Coming from an older version in
-`switch/NFSMostWanted/` (0.1.0 to 0.2.0)? Copy the new folder and start it: your game files and
-progress are moved over automatically.
+**From 0.5.0 on, inside the game:** open the debug menu (**ZL + ZR + −**), go to **UPDATES** with
+**L / R**, and press **A** on *Check for updates*. When a newer version is out it shows what's new;
+**A** downloads and installs it (with a progress bar, and checks that the file is the release's own),
+and **A** again restarts the port with it. Only the `.nro` is replaced, the old one is kept as
+`NFSMostWanted2012.nro.old`, and your saves and settings stay. The console needs to be online.
+
+**By hand** (and to get 0.5.0 itself): copy the `switch` folder of the new release over the old one.
+`game/`, `save/` and your settings are kept. The first start of 0.5.0 tidies an older folder by itself
+(it moves your save states and achievements into `save/` and the log into `logs/`, and removes the old
+versioned `.nro` and the `source/` copy). A forwarder made for an older version has to be made once
+more; from 0.5.0 on the `.nro` keeps its name, so forwarders keep working after updates.
 
 ## Controls
 
@@ -311,7 +328,7 @@ in `settings.ini`.
 | Saves (kept across updates) | ✅ Works |
 | 720p handheld / 1080p docked | ✅ Works |
 | Docking and undocking while you play | 🧪 New in 0.3.0: the resolution follows at once. Feedback welcome |
-| Frame rate | ⚠️ Still being tuned on real hardware: the game targets 30 fps, and busy races can drop below that at stock clocks. The debug menu can raise the CPU clock. 0.2.6 and 0.2.7 remove the main causes of short stutters found so far. |
+| Frame rate | ⚠️ Still being tuned on real hardware: the game targets 30 fps, and busy races can drop below that at stock clocks. 0.5.0's deko3d takes the graphics driver's work off the CPU, and the CPU clock Auto raises the clock only while the game needs it. 0.2.6 and 0.2.7 remove the main causes of short stutters found so far. |
 | Loading | ✅ Faster since 0.2.7, most of all from the second start on (the JIT cache). 🧪 0.3.1 adds the CPU boost while loading: not yet measured on a console |
 | Phone effects, anti-aliasing, anisotropic filtering | 🧪 New in 0.3.1: working on the PC test build, not yet tried on a console |
 | Vibration | 🧪 New in 0.3.2: crashes checked on the PC test build; how it feels on each controller still to be confirmed |
@@ -321,6 +338,9 @@ in `settings.ini`.
 | Achievements | 🧪 New in 0.4.0: working on the PC test build |
 | Save states | 🧪 New in 0.4.0: working on the PC test build, also after closing and reopening the game |
 | Your own songs (MP3, FLAC) | 🧪 New in 0.4.0: working on the PC test build |
+| deko3d graphics | 🧪 New in 0.5.0: every game shader the PC test build met compiles for deko3d, but deko3d itself only runs on a console and is not yet confirmed on one. If it fails, the port goes back to OpenGL by itself (or hold **ZL** at start) |
+| Updates inside the game | 🧪 New in 0.5.0: tested end to end on the PC against a local server (check, download, SHA-256, install, restart; a wrong file changes nothing). The Switch's network part is the Spider-Man 2 port's |
+| CPU clock Auto | 🧪 New in 0.5.0: checked with simulated scenes on the PC; the clocks it settles on are to be confirmed on a console (each change is in the log) |
 | Gyro steering, custom clocks | 🧪 New, not yet confirmed on many consoles: feedback welcome |
 | Online features (Autolog, leaderboards, EA account, store) | ❌ Not available: the port is offline by design |
 
@@ -333,19 +353,21 @@ See the [changelog](CHANGELOG.md) for what changed in each version.
 ## Help wanted: testers
 
 The port is tested on a PC build that runs the same game code, and on a few consoles. Reports from
-more consoles help the most, in English or Spanish, with `log.txt` from the port's folder:
+more consoles help the most, in English or Spanish, with the logs from the port's `logs/` folder:
 
 | What | How to help |
 |---|---|
 | 🔌 **Docking while playing** (new in 0.3.0) | On a Switch or Switch OLED, put the console in the dock and take it out during a race and in the menus. Does the picture stay right? |
-| ⏱️ **Loading times** (new in 0.3.1) | The CPU now runs at 1785 MHz while the game loads. `log.txt` has a `loading screen: ... s` line for each loading screen: how long are yours? |
+| ⏱️ **Loading times** (new in 0.3.1) | The CPU now runs at 1785 MHz while the game loads. `logs/log.txt` has a `loading screen: ... s` line for each loading screen: how long are yours? |
 | ✨ **Anti-aliasing and phone effects** (new in 0.3.1) | Turn on anti-aliasing (debug menu → GRAPHICS) and race a little, handheld and docked if you can: does the frame rate stay at 30? |
-| 🗺️ **Docked, several events** (fixed in 0.4.0) | Docked, play four or five events in a row and go back to the map between them: does the map still load? Each `perf:` line in `log.txt` now shows the port's own memory (`host heap ...`). |
+| 🗺️ **Docked, several events** (fixed in 0.4.0) | Docked, play four or five events in a row and go back to the map between them: does the map still load? Each `perf:` line in `logs/log.txt` now shows the port's own memory (`host heap ...`). |
 | 💾 **Save states** (new in 0.4.0) | In a race, save in a slot, drive on, then load it: is everything where it was? Does it still load after closing and reopening the game? |
 | 🎵 **Your own songs** (new in 0.4.0) | Put a few MP3 or FLAC files in the `music` folder: do they play in races, with the right artist and title? |
 | 🏆 **Achievements** (new in 0.4.0) | Play a few events and open Options → ACHIEVEMENTS: do the ones you earned unlock? |
 | 📳 **Vibration** (new in 0.3.2) | Crash into a wall, then use nitro: does the controller rumble, and does it feel right (handheld, Joy-Con, Pro Controller)? |
-| 🏎️ **Frame rate** | Turn on the frame-rate counter in the debug menu (ZL + ZR + Minus) and play a few races. The `perf:` lines in `log.txt` say what holds the frame rate back. |
+| 🎨 **deko3d** (new in 0.5.0) | Does the game look right and run on deko3d (debug menu → INFORMATION → Graphics)? If a start fails, the next uses OpenGL by itself: please send `logs/previous-log.txt` from the start that failed. |
+| ⬆️ **Updates** (new in 0.5.0) | When 0.5.1 is out: does debug menu → UPDATES find it, download it and restart with it? |
+| 🏎️ **Frame rate** | Turn on the frame-rate counter in the debug menu (ZL + ZR + Minus) and play a few races with the CPU clock on Auto. The `perf:` lines in `logs/log.txt` say what holds the frame rate back, and the `CPU clock auto` lines which clock it needed. |
 | 🪟 **Reflections** | If the building windows look wrong on your console, a photo helps. |
 | 🌍 **Languages** | If a text still says MOGA, or + / − look wrong in your language, a screenshot helps. |
 
@@ -453,7 +475,7 @@ playlist and show in the pause menu's song box with their artist and title, take
 tags or from a name like `Artist - Title.mp3`. In the debug menu (ZL + ZR + Minus), CONTROLS &
 SOUND, *Your songs* chooses whether they play **with the game's** songs (the default), **instead of
 them**, or not at all. Files that aren't really MP3 or FLAC, or that are damaged or cut short, are
-skipped, and `log.txt` says why. Only use music you have the right to use.
+skipped, and the log says why. Only use music you have the right to use.
 </details>
 
 <details>
@@ -469,7 +491,7 @@ was saved in. The six slots are files in `states/`, kept when you close the game
 <summary><b>The game runs slowly. What can I do?</b></summary>
 
 Open the debug menu (ZL + ZR + Minus) and turn on the frame-rate counter. Raising the CPU clock
-helps the most; `log.txt` also says every 10 seconds what is holding the frame rate back. Sharing
+helps the most; the log also says every 10 seconds what is holding the frame rate back. Sharing
 those `perf:` lines in an issue helps tune the port.
 </details>
 
@@ -479,25 +501,25 @@ those `perf:` lines in an issue helps tune the port.
 The game mixes its sound so loud that loud moments are cut off, which sounds like crackling. Since
 0.2.6 the port lowers the mix to 70% by default; you can change it under *Sound volume* in the debug
 menu (ZL + ZR + Minus). Turn the console's volume up instead. If the sound breaks up or stops for
-a moment, please report it with `log.txt`: it counts those "dropouts".
+a moment, please report it with the logs (`logs/log.txt`): it counts those "dropouts".
 </details>
 
 <details>
 <summary><b>The game closes right after it starts. What can I do?</b></summary>
 
 First update to 0.2.8 or later: it fixes a crash at start-up that happened on some consoles. If
-it still closes, look at the end of `log.txt` in the port's folder. Since 0.2.8 it says what happened: a `CRASH`
+it still closes, look at the end of `logs/log.txt` in the port's folder. Since 0.2.8 it says what happened: a `CRASH`
 section when the port crashed, or a line marked `E/` when something is wrong with your files. If
 the port says *"A game file is damaged"*, it has already deleted that file: put your APK back into
 `game/` and start again, and it takes a fresh copy out of it. Also make sure you start the
-Homebrew Menu with **R + a game**. If it still closes, please open an issue with `log.txt` (and,
+Homebrew Menu with **R + a game**. If it still closes, please open an issue with the logs (`logs/log.txt`) (and,
 if there is one, the newest file in `sd:/atmosphere/crash_reports/`).
 </details>
 
 <details>
 <summary><b>How do I report a bug?</b></summary>
 
-Open an [issue](../../issues/new/choose) and attach `log.txt` from the port's folder. It says what
+Open an [issue](../../issues/new/choose) and attach `logs/log.txt` from the port's folder. It says what
 happened at the last start, and it never contains game files.
 </details>
 
@@ -521,15 +543,18 @@ menu and the source layout.
 
 ## Building from source
 
-You need [devkitPro](https://devkitpro.org/wiki/Getting_Started) with `switch-dev`, `switch-mesa`
-and `switch-libdrm_nouveau`, CMake 3.16+ and the Boost headers. Then:
+You need [devkitPro](https://devkitpro.org/wiki/Getting_Started) with `switch-dev`, `switch-mesa`,
+`switch-libdrm_nouveau` and `deko3d`, CMake 3.16+ and the Boost headers, and libuam, deko3d's shader
+compiler, built once with `tools/build_libuam.sh` (it needs meson, ninja, bison, flex and Python's
+mako). Then:
 
 ```sh
+bash tools/build_libuam.sh
 cmake -B build-switch -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMAKE_BUILD_TYPE=Release
 cmake --build build-switch -j
 ```
 
-The result is `build-switch/NFSMostWanted2012-0.4.0.nro`. [docs/BUILDING.md](docs/BUILDING.md) has
+The result is `build-switch/NFSMostWanted2012.nro`. [docs/BUILDING.md](docs/BUILDING.md) has
 the details, the Linux test build used for development, and how a release is made.
 
 ## Support
@@ -548,9 +573,20 @@ Standing on the shoulders of others:
 - [**libnx**](https://github.com/switchbrew/libnx) and the switchbrew community,
   [**devkitPro**](https://devkitpro.org) (devkitA64, switch-tools, switch-mesa) and
   [**Atmosphère**](https://github.com/Atmosphere-NX/Atmosphere).
-- [**Mesa**](https://mesa3d.org) and **libdrm_nouveau** for OpenGL ES on the Switch's GPU.
+- [**deko3d**](https://github.com/devkitPro/deko3d) by fincs and devkitPro, the Switch's graphics
+  API the port draws with since 0.5.0, and **UAM**, fincs's shader compiler for it, as the library
+  [**libuam**](https://github.com/averne/libuam) by averne, which compiles the game's shaders on
+  the console.
+- [**Mesa**](https://mesa3d.org) and **libdrm_nouveau** for OpenGL ES on the Switch's GPU, the
+  backup graphics API (UAM is built on Mesa's GLSL compiler and nouveau's code generator too).
+- [**zlib**](https://zlib.net) (its `inffast.c`, adapted) for reading the game data natively.
 - [**stb**](https://github.com/nothings/stb) by Sean Barrett (font rendering, unpacking the APK, the icon from your APK).
-- **Barlow Condensed** by Jeremy Tribby (SIL Open Font License), used in the banner and the icon.
+- **Barlow Condensed** by Jeremy Tribby (SIL Open Font License), used in the banner, the icon and
+  the milestone banners.
+- The deko3d GL layer and the in-game updater are adapted from SantiBros's own
+  [Spider-Man 2 (Xbox) port](https://github.com/SantiBros/SpiderMan2-2004-NX), and the updater also
+  follows his [Pepperland port](https://github.com/SantiBros/Pepperland-NX) (both MIT, like this
+  one).
 
 Full list with licenses: [THIRD_PARTY.md](THIRD_PARTY.md).
 

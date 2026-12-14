@@ -41,6 +41,17 @@ void text_screen_close();
 // when the caller should end the process now, false to carry on (desktop).
 bool finish_setup_screen(const std::string& self_nro, bool may_restart);
 
+// Graphics API (0.5.0). Switch: deko3d, the console's own graphics API (the
+// game's GLES2 calls answered by gfx/dk_gles.cpp, no Mesa driver in between),
+// or OpenGL ES through Mesa, the backup: gl_init uses OpenGL when deko3d does
+// not start. Desktop: always OpenGL ES (EGL). shader_cache: where deko3d keeps
+// the shaders it compiled.
+enum class GraphicsApi { kOpenGL = 0, kDeko3d = 1 };
+void gl_choose(GraphicsApi api, const std::string& shader_cache);
+GraphicsApi gl_api();         // the one gl_init set up
+const std::string& gl_info();  // for the log and the debug menu: which one, and why
+bool gl_failed();              // deko3d stopped on a GPU error (nothing more is drawn)
+std::string gl_stats();        // deko3d's memory and draws for the perf log ("" for OpenGL)
 // Graphics: create a GLES2-capable context of the given size and make it
 // current on the calling thread. Returns false on failure.
 bool gl_init(int width, int height);

@@ -1,6 +1,49 @@
 # Changelog
 
-All notable changes to the port. The release zip's `README.txt` carries the same list.
+All notable changes to the port. The release zip's `README.txt` carries the newest ones.
+
+## [0.5.0]
+
+Thank you: the port has passed **2,000 downloads** on GitHub.
+
+### Added
+- **deko3d.** The game is drawn with deko3d, the Switch's own graphics API, instead of Mesa's
+  OpenGL ES driver: `src/gfx/dk_gles.cpp` answers the game's OpenGL ES 2.0 calls (and the port's
+  own: the overlay, anti-aliasing, save-state pictures) on deko3d, adapted from the Spider-Man 2
+  port's GL layer. The game's GLSL ES is rewritten for deko3d (`src/gfx/dk_glsl.cpp`) and compiled
+  on the console by libuam, deko3d's shader compiler; the compiled programs are kept in
+  `cache/deko3d.cache`. All 27 of the game's shader programs seen in the menus, the map, events,
+  races and the garage, and the overlay's 3, compile for deko3d on a computer
+  (`tools/dkshaders`).
+- **OpenGL as the automatic backup.** If deko3d does not start, that start uses OpenGL. If a start
+  on deko3d stops before the game has drawn for half a minute, or deko3d reports a GPU error, the
+  next starts use OpenGL until deko3d is chosen again (debug menu, GRAPHICS, **Graphics API**;
+  `settings.ini`: `graphics_api`, `deko3d_failed`). **ZL** held at start chooses OpenGL for that
+  start. The INFORMATION page shows which one runs and why.
+- **Updates inside the game:** the debug menu's new **UPDATES** page asks GitHub for the newest
+  release, shows its version, size and what is new, downloads its `.nro` (through the release's
+  download link, so GitHub counts it) with the progress, checks it (the size and SHA-256 GitHub
+  gives, and that it is this port's `.nro` of that version) and only then puts it in place of the
+  running one, keeping that as `NFSMostWanted2012.nro.old`; then restarts with it. A failed or
+  stopped download changes nothing. Saves, settings and the other folders are never touched.
+  Tests: `tools/tests/update_test.sh`.
+- **CPU clock Auto**, the new default: the console's own 1020 MHz while that holds 30 FPS, one
+  step higher only while the game's code (or the GL thread) needs it, then back down after a few
+  calm seconds (`src/game/clock_governor.h`; tests: `tools/tests/clock_governor_test.cpp`). The log
+  has a line for each change. A `settings.ini` with the CPU on `stock` (the old default) moves to
+  Auto; a fixed clock stays as chosen.
+
+### Changed
+- **The port's folder**, like the Spider-Man 2 and Pepperland ports': the `.nro` has one name for
+  every version (`NFSMostWanted2012.nro`: forwarders keep working after updates); save states and
+  achievements go into `save/` with the saves; the log goes into `logs/`, where the two starts
+  before it are kept too (`previous-log.txt`, `older-log.txt`). The release zip no longer has a
+  copy of the source code (`source/`) or `prepare_sd.py`, and `game/` comes with a short note on
+  what goes in it. The first start of 0.5.0 tidies an existing folder by itself: it moves the
+  files, and removes the old versioned `.nro`, `source/` and the `prepare_sd.py` the old zip put at
+  the root of the SD card (each only when it is the port's own).
+- The release has the `.nro` on its own as well (`NFSMostWanted2012-<version>.nro`): the file the
+  in-game updater downloads.
 
 ## [0.4.0]
 

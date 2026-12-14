@@ -23,6 +23,8 @@
 #include "game/controller_art.h"
 #include "game/custom_music.h"
 #include "game/fixes.h"
+#include "game/graphics_api.h"
+#include "game/update.h"
 #include "game/input.h"
 #include "game/debug_menu.h"
 #include "game/motion.h"
@@ -112,6 +114,7 @@ int main(int argc, char** argv) {
     LOGI("NFS Most Wanted 2012 loader %s starting (folder: %s)", NFSMW_VERSION, game::paths::root().c_str());
     if (const std::string sys = platform::system_info(); !sys.empty()) LOGI("%s", sys.c_str());
     game::paths::prepare();  // tidy up an older folder layout, create game/ and save/
+    game::update::init();    // the debug menu's UPDATES page (0.5.0)
     // First start: set the game up from the player's APK (in game/) when the
     // libraries, assets or OBB are missing, then start again on a clean screen.
     bool after_setup = false;
@@ -282,7 +285,9 @@ int main(int argc, char** argv) {
     if (!std::getenv("NFSMW_NO_AUDIO")) game::audio::start();  // FMODAudioDevice.start() in onResume
 
     // GL thread: surface callbacks
+    game::graphics_api::choose();  // deko3d, or OpenGL (0.5.0)
     if (!platform::gl_init(S.width, S.height)) fatal("could not create an OpenGL ES 2 context");
+    game::graphics_api::started();
     game::perf::init(S.width, S.height);  // vsync / frame limit, clocks, 3D resolution
     {
         // Phone effects (0.3.1): the game's effect flags of detail level High
@@ -516,6 +521,12 @@ int main(int argc, char** argv) {
                  (unsigned long long)hle::gl_call_count(), mem::heap_bytes_in_use() / 1048576.0, path);
         }
         hle::glq::swap(&platform::gl_swap);  // on the GL thread when threaded
+        game::graphics_api::frame(started);  // deko3d's start check; a GPU error
+        game::update::frame();
+        if (game::update::restart_requested()) {
+            LOGI("update: closing to start the new version");
+            break;
+        }
         if (!S.screenshot_every && frame % 500 == 0) {
             double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t_start).count();
             LOGI("frame %d at %.1f s", frame, secs);
@@ -529,6 +540,7 @@ int main(int argc, char** argv) {
     LOGI("network calls refused during this run: %u", hle::blocked_network_attempts());
     LOGI("done");
     jit_cache::save();
+    game::update::start_next();  // after an update: the homebrew loader starts the new .nro
     logging::close();
     std::fflush(nullptr);
     std::_Exit(0);

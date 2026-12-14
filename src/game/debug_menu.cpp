@@ -15,6 +15,7 @@
 #include "game/motion.h"
 #include "game/overlay.h"
 #include "game/perf.h"
+#include "game/update.h"
 #include "game/prefs.h"
 #include "game/rumble.h"
 #include "hle/hle.h"
@@ -40,7 +41,7 @@ struct Choice {
     std::string text;
     std::string note;  // shown in orange when this value is chosen (side effects)
 };
-enum class Kind { Setting, Info, Restore, Close };
+enum class Kind { Setting, Info, Restore, Close, Action };
 struct Item {
     Kind kind;
     std::string label;
@@ -52,10 +53,12 @@ struct Item {
     bool switch_only = false;  // console clocks
     std::string help;
     std::string value;         // Info rows: the text on the right
+    bool note = false;         // Info rows: one line of text across the row (an update's notes)
+    int percent = -1;          // Action rows: a progress bar
 };
 // The menu's pages; L / R (or a tap on a tab) switch between them.
-enum Page { kPerformance, kGraphics, kControls, kInfo, kPages };
-const char* const kPageNames[kPages] = {"PERFORMANCE", "GRAPHICS", "CONTROLS & SOUND", "INFORMATION"};
+enum Page { kPerformance, kGraphics, kControls, kInfo, kUpdates, kPages };
+const char* const kPageNames[kPages] = {"PERFORMANCE", "GRAPHICS", "CONTROLS & SOUND", "INFORMATION", "UPDATES"};
 
 bool g_open = false;
 int g_page = kPerformance;
@@ -135,13 +138,15 @@ void performance_items(std::vector<Item>& out, bool docked) {
     cpu.field_int = &Values::cpu_khz;
     cpu.switch_only = true;
     const char* above = "Above the console's normal clock: more heat and battery use.";
-    cpu.choices = {{prefs::kClockStock, "Stock (1020 MHz)", ""},
+    cpu.choices = {{prefs::kClockAuto, "Auto  (" + mhz_text((int)perf::governor_khz()) + " now)", ""},
+                   {prefs::kClockStock, "Stock (1020 MHz)", ""},
                    {1224000, "1224 MHz", "A clock some Switch games use; slightly more battery use."},
                    {1428000, "1428 MHz", above},
                    {1581000, "1581 MHz", above},
                    {1785000, "1785 MHz", above}};
-    cpu.help = "The translated game code runs on the CPU. The port is set up for the stock clock; raise it "
-               "only if the frame-rate counter stays under 30 FPS (below 30 the game slows down).";
+    cpu.help = "The translated game code runs on the CPU. Auto keeps the console's own 1020 MHz while that holds "
+               "30 FPS and goes one step up only while the game needs more, then back down. A fixed clock stays as "
+               "chosen.";
     out.push_back(cpu);
 
     Item gpu{Kind::Setting, "GPU clock"};
@@ -199,6 +204,22 @@ void performance_items(std::vector<Item>& out, bool docked) {
 }
 
 void graphics_items(std::vector<Item>& out) {
+    Item api{Kind::Setting, "Graphics API"};
+    api.field_int = &Values::graphics_api;
+    api.restart = true;
+    api.switch_only = true;
+    const bool dk_off = prefs::get().graphics_api == prefs::kApiDeko3d && prefs::get().deko3d_failed;
+    api.choices = {{prefs::kApiDeko3d, dk_off ? "deko3d  (OpenGL now)" : "deko3d",
+                    dk_off ? "A start on deko3d stopped early, or the GPU reported an error: OpenGL is used. Choose "
+                             "OpenGL, then deko3d again, to try deko3d at the next start."
+                           : ""},
+                   {prefs::kApiOpenGL, "OpenGL", "Mesa's driver, the port's API before 0.5.0: more CPU work per frame."}};
+    api.help = "deko3d is the Switch's own graphics API: the game's drawing goes to the GPU without Mesa's driver in "
+               "between, which saves CPU time. If a start on it fails, the next uses OpenGL by itself. Hold ZL while "
+               "the port starts for OpenGL that time only. Running now: " +
+               platform::gl_info() + ".";
+    out.push_back(api);
+
     Item q{Kind::Setting, "Detail level"};
     q.field_int = &Values::quality;
     q.restart = true;
@@ -349,6 +370,7 @@ void info_items(std::vector<Item>& out) {
     const auto& st = perf::stats();
     row("Frame rate", fmt("%.1f FPS   frame %.1f ms   game %.1f ms   %.0f GL calls", st.fps, st.frame_ms, st.tick_ms,
                           st.gl_calls));
+    row("Graphics", platform::gl_info());
     row("Clocks", clock_line());
     if (g_have_sys && g_sys.temps)
         row("Temperature", fmt("SoC %.0f C   board %.0f C", g_sys.soc_c, g_sys.pcb_c));
@@ -372,6 +394,36 @@ void info_items(std::vector<Item>& out) {
     row("Session", fmt("%ld h %02ld min, %ld frames", secs / 3600, secs / 60 % 60, perf::frames_shown()));
 }
 
+// The in-game updater (0.5.0, game/update.h).
+void update_items(std::vector<Item>& out) {
+    const update::View v = update::view();
+    auto info = [&](const std::string& label, const std::string& value) {
+        Item it{Kind::Info, label};
+        it.value = value;
+        out.push_back(it);
+    };
+    info("This version", std::string(NFSMW_VERSION));
+    info("On GitHub", v.newest.empty() ? std::string("not checked yet")
+                      : v.state == update::State::UpToDate ? v.newest + "  (the newest)"
+                                                            : v.newest + (v.newest_title.empty() ? "" : "  " + v.newest_title));
+    if (!v.action.empty()) {
+        Item a{Kind::Action, v.action};
+        a.percent = v.percent;
+        a.help = v.status;
+        out.push_back(a);
+    }
+    if (!v.notes.empty() && (v.state == update::State::Available || v.state == update::State::Downloading ||
+                             v.state == update::State::Installed || v.state == update::State::UpToDate)) {
+        info("What's new", "");
+        for (size_t i = 0; i < v.notes.size() && i < 6; i++) {
+            Item n{Kind::Info, ""};
+            n.value = v.notes[i];
+            n.note = true;
+            out.push_back(n);
+        }
+    }
+}
+
 void build_items() {
     g_items.clear();
     switch (g_page) {
@@ -379,16 +431,18 @@ void build_items() {
     case kGraphics: graphics_items(g_items); break;
     case kControls: controls_items(g_items); break;
     case kInfo: info_items(g_items); break;
+    case kUpdates: update_items(g_items); break;
     }
-    if (g_page != kInfo) {
+    if (g_page != kInfo && g_page != kUpdates) {
         Item rs{Kind::Restore, "Restore recommended settings"};
         rs.help = "Every setting on the PERFORMANCE and GRAPHICS pages, and the sound volume, back to the "
                   "recommended values. Tilt steering stays as it is.";
         g_items.push_back(rs);
     }
     Item cl{Kind::Close, "Close"};
-    cl.help = g_page == kInfo ? "Live figures; the system's are read once a second."
-                              : "Settings are saved as you change them (settings.ini, next to the .nro).";
+    cl.help = g_page == kInfo      ? "Live figures; the system's are read once a second."
+              : g_page == kUpdates ? update::view().status
+                                   : "Settings are saved as you change them (settings.ini, next to the .nro).";
     g_items.push_back(cl);
 }
 
@@ -421,6 +475,8 @@ void set_index(Item& it, int idx) {
     idx = std::clamp(idx, 0, (int)it.choices.size() - 1);
     int v = it.choices[idx].value;
     auto& vals = prefs::get();
+    // choosing deko3d again (from "deko3d (OpenGL now)" via OpenGL, or by hand) gives it another try
+    if (it.field_int == &Values::graphics_api && vals.graphics_api != v) vals.deko3d_failed = false;
     if (it.field_int) vals.*it.field_int = v;
     if (it.field_bool) vals.*it.field_bool = v != 0;
     if (it.field_float) vals.*it.field_float = (float)v;
@@ -476,6 +532,7 @@ void activate(Item& it) {
         v.sound_volume = d.sound_volume;
         v.gl_thread = d.gl_thread;
         v.direct_memory = d.direct_memory;
+        v.graphics_api = d.graphics_api;  // deko3d_failed stays: a console where deko3d failed keeps OpenGL
         prefs::save();
         perf::apply();
         LOGI("debug menu: recommended settings restored");
@@ -483,6 +540,10 @@ void activate(Item& it) {
         break;
     }
     case Kind::Close: close(); break;
+    case Kind::Action:
+        update::act();
+        build_items();
+        break;
     }
 }
 
@@ -511,6 +572,8 @@ std::vector<std::string> wrap(const std::string& s, float px, float width) {
 bool restart_pending() {
     return prefs::get().quality != prefs::at_startup().quality || prefs::get().effects != prefs::at_startup().effects ||
            prefs::get().gl_thread != prefs::at_startup().gl_thread ||
+           prefs::get().graphics_api != prefs::at_startup().graphics_api ||
+           prefs::get().deko3d_failed != prefs::at_startup().deko3d_failed ||
            prefs::get().direct_memory != prefs::at_startup().direct_memory;
 }
 
@@ -527,7 +590,8 @@ int max_rows() {
     v.clear();
     controls_items(v);
     n = std::max<int>(n, (int)v.size() + 2);
-    n = std::max(n, 11 + 1);  // information: 10 rows and Close
+    n = std::max(n, 11 + 1);  // information: 11 rows and Close
+    n = std::max(n, 3 + 7 + 1);  // updates: version, GitHub, action, What's new and 6 lines, Close
     return n;
 }
 }  // namespace
@@ -566,7 +630,7 @@ void update(const InputState& s, const InputState& prev) {
     }
     if (pressed(platform::BTN_L)) go_page(g_page - 1);
     if (pressed(platform::BTN_R)) go_page(g_page + 1);
-    if (g_page == kInfo) build_items();  // live figures
+    if (g_page == kInfo || g_page == kUpdates) build_items();  // live figures, the update's progress
     const float t = 0.6f;
     bool dir[4] = {
         (s.buttons & platform::BTN_UP) || s.ly < -t,
@@ -685,8 +749,24 @@ void draw(int W, int H) {
         }
         float base = ry0 + 23 * u;
         if (it.kind == Kind::Info) {
-            text(label_x, base, 17 * u, it.label, gray);
-            text(label_x + 150 * u, base, 17 * u, it.value, white);
+            if (it.note) {
+                text(label_x + 12 * u, base, 16 * u, it.value, dim_text);
+            } else {
+                text(label_x, base, 17 * u, it.label, gray);
+                text(label_x + 150 * u, base, 17 * u, it.value, white);
+            }
+            y += row_h;
+            continue;
+        }
+        if (it.kind == Kind::Action) {
+            text(label_x, base, 19 * u, it.label, sel ? white : bright_red);
+            if (it.percent >= 0) {  // the download's progress
+                const float bx0 = value_mid - value_half, bx1 = value_mid + value_half, by0 = ry0 + 10 * u, by1 = ry1 - 9 * u;
+                rect(bx0, by0, bx1, by1, {1.f, 1.f, 1.f, 0.12f});
+                rect(bx0, by0, bx0 + (bx1 - bx0) * std::clamp(it.percent, 0, 100) / 100.f, by1, red);
+            } else if (sel) {
+                text(value_mid, base, 17 * u, "A", gray, Align::Center);
+            }
             y += row_h;
             continue;
         }

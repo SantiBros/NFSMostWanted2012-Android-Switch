@@ -120,9 +120,9 @@ primera vez, el port pone en el `.nro` el ícono del juego (sacado de tu APK; nu
 port) y el título "NFS Most Wanted 2012", y el forwarder copia los dos de ahí. Un forwarder creado
 antes muestra el ícono simple del port hasta que lo vuelvas a crear.
 
-Cada versión tiene su propio nombre de archivo (`NFSMostWanted2012-<versión>.nro`) y borra el `.nro`
-anterior la primera vez que se abre, así que **vuelve a crear el forwarder después de cada
-actualización**, una vez abierta la nueva versión.
+Desde la 0.5.0 el `.nro` tiene un solo nombre para todas las versiones (`NFSMostWanted2012.nro`), así
+que **el forwarder sigue funcionando después de actualizar**. Un forwarder hecho para la 0.4.0 o
+anteriores (`NFSMostWanted2012-<versión>.nro`) hay que crearlo una vez más, después de abrir la 0.5.0.
 
 El juego funciona a **1280×720** en modo portátil y a **1920×1080** en el dock. Desde la 0.3.0
 puedes poner o sacar la consola del dock mientras juegas: el port cambia a la nueva resolución al
@@ -133,7 +133,7 @@ el juego.
 
 ```
 sd:/switch/NFSMostWanted2012/
-├── NFSMostWanted2012-<versión>.nro   el port
+├── NFSMostWanted2012.nro             el port (un solo nombre para todas las versiones)
 ├── README.txt                        la guía del jugador (en inglés)
 ├── LICENSES.txt                      componentes de código abierto y sus licencias
 ├── game/                             TUS archivos del juego (nunca los compartas ni los subas)
@@ -143,20 +143,25 @@ sd:/switch/NFSMostWanted2012/
 │   │                                 libfmodevent.so, libNimble.so
 │   ├── assets/                       los assets del APK
 │   └── icon.jpg                      el ícono del juego sacado de tu APK (va en el .nro)
-├── save/
+├── save/                             todo lo que hay que respaldar
 │   ├── progress/                     tu carrera: nfstr_save.sb
-│   └── settings/                     los ajustes del propio juego: idioma, versión, acuerdo
+│   ├── settings/                     los ajustes del propio juego: idioma, versión, acuerdo
+│   ├── states/                       tus estados guardados (slot1.state ... slot6.state)
+│   └── achievements.txt              tus logros
 ├── music/                            TUS canciones para las carreras (MP3, FLAC), si las quieres
-├── states/                           tus estados guardados (slot1.state ... slot6.state)
-├── achievements.txt                  tus logros
-├── cache/                            la caché del port (listas de código traducido; se puede borrar)
-├── source/                           el código fuente del port (no hace falta para jugar)
-├── settings.ini                      los ajustes del port (se crea la primera vez)
-└── log.txt                           qué pasó la última vez que lo abriste
+├── cache/                            código traducido y shaders compilados de deko3d (se puede borrar)
+├── logs/                             log.txt (esta vez), previous-log.txt, older-log.txt
+└── settings.ini                      los ajustes del port (se crea la primera vez)
 ```
 
 Puedes cambiar el nombre de la carpeta y del `.nro`, o moverlos: el port siempre usa la carpeta
-desde la que se abrió. Puedes borrar `source/` si necesitas espacio.
+desde la que se abrió. `save/`, `cache/`, `logs/` y `settings.ini` los crea el port la primera vez.
+
+La 0.5.0 ordenó la carpeta como la de los ports de Spider-Man 2 y Pepperland (un solo nombre de
+`.nro`, todo lo que hay que respaldar en `save/`, los logs en `logs/`). La primera vez lo hace sola
+con una carpeta anterior: mueve `states/` y `achievements.txt` a `save/` y el log a `logs/`, y borra
+el `.nro` viejo con número de versión, la copia `source/` del código fuente que traían de la 0.2.5 a
+la 0.4.0, y el `prepare_sd.py` que su zip dejaba en la raíz de la SD (cada uno solo si es del port).
 
 ## Tus propias canciones
 
@@ -167,7 +172,7 @@ artista y título (de las etiquetas del archivo, o de un nombre como `Artista - 
 página CONTROLS & SOUND del menú de depuración (ZL + ZR + Menos), *Your songs* (tus canciones)
 elige **With the game's** (junto con las del juego, lo predeterminado), **Only yours** (solo las
 tuyas) u **Off** (apagado); en `settings.ini` es `custom_music`. Un archivo que en realidad no es
-MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y `log.txt` dice por qué.
+MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y el log dice por qué.
 
 ## Logros y estados guardados
 
@@ -181,14 +186,31 @@ MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y `log.txt` dice por 
 
 ## Actualizar
 
+**Dentro del juego** (0.5.0 y posteriores; la consola tiene que estar conectada a internet):
+
+1. Abre el menú de depuración (**ZL + ZR + −**) y ve a **UPDATES** con **L / R** (o toca la pestaña).
+2. **Check for updates** (A) le pregunta a GitHub por la versión más nueva del port. Si hay una más
+   nueva, muestra su versión, su tamaño y sus novedades.
+3. **Download and install** (A) descarga el `.nro` de esa versión con una barra de progreso y lo
+   verifica: el tamaño y el SHA-256 que da la versión publicada, y que sea el `.nro` de este port de
+   esa versión. Solo entonces ocupa el lugar del que está abierto, que se guarda como
+   `NFSMostWanted2012.nro.old`. Si algo falla (sin internet, el límite por hora de GitHub, la SD llena,
+   un archivo que no pasa la verificación), no se cambia nada.
+4. **Restart with ...** (A) cierra el juego y abre la nueva versión. Lo que el juego todavía no había
+   guardado se pierde, como al salir.
+
+Solo se reemplaza el `.nro`: `game/`, `save/`, `music/`, `cache/`, `logs/` y `settings.ini` se quedan
+como están. Para volver atrás, borra `NFSMostWanted2012.nro` y renombra `NFSMostWanted2012.nro.old`
+a `NFSMostWanted2012.nro`.
+
+**A mano** (y para llegar a la 0.5.0, porque la 0.4.0 y anteriores no tienen actualizador):
+
 1. Copia la carpeta `switch` de la nueva versión en la tarjeta SD, igual que al instalar. `game/`,
    `save/` y `settings.ini` se conservan.
 2. La nueva versión borra el `.nro` de las versiones anteriores de su carpeta la primera vez que se
-   abre (nunca uno más nuevo). También puedes borrar tú el `.nro` viejo: con dos `.nro` en la
-   carpeta, el Homebrew Menu muestra los dos.
-3. Reemplaza también `source/` por la nueva, si la conservas.
-4. Si usas un forwarder, vuelve a crearlo después de abrir la nueva versión por primera vez (ver
-   [Un forwarder en el menú HOME](#un-forwarder-en-el-menú-home)).
+   abre (nunca uno más nuevo).
+3. Si usas un forwarder hecho para la 0.4.0 o anteriores, vuelve a crearlo después de abrir la nueva
+   versión por primera vez (una sola vez: desde la 0.5.0 el nombre no cambia).
 
 **Si vienes de 0.1.0 a 0.2.0** (carpeta `switch/NFSMostWanted/`) o de una versión de prueba
 (`switch/nfsmw/`): solo copia la nueva carpeta `switch` y abre **NFS Most Wanted 2012 Loader**. La
@@ -211,7 +233,7 @@ Tus logros están en `achievements.txt` y tus estados guardados en `states/`, ju
 
 ## Opcional: el script para PC
 
-`prepare_sd.py` (viene en el zip de la descarga, necesita Python 3) hace la preparación de la
+`tools/prepare_sd.py` (en este repositorio desde la 0.5.0, ya no en el zip de la descarga; necesita Python 3) hace la preparación de la
 primera vez en una computadora, antes de poner la tarjeta SD en la consola. Además puede ponerle al
 port **el ícono del propio juego** a partir de tu APK, para que el Homebrew Menu muestre el ícono de
 Need for Speed (necesita `pip install pillow`). El `.nro` publicado nunca trae imágenes de EA.
@@ -219,7 +241,7 @@ Need for Speed (necesita `pip install pillow`). El `.nro` publicado nunca trae i
 Con la tarjeta SD como unidad `E:` (todo en una sola línea):
 
 ```
-python prepare_sd.py --apk NFS_MW.apk --obb main.1003128.com.ea.games.nfs13_row.obb --nro E:\switch\NFSMostWanted2012\NFSMostWanted2012-0.3.1.nro --out E:\switch\NFSMostWanted2012
+python prepare_sd.py --apk NFS_MW.apk --obb main.1003128.com.ea.games.nfs13_row.obb --nro E:\switch\NFSMostWanted2012\NFSMostWanted2012.nro --out E:\switch\NFSMostWanted2012
 ```
 
 En macOS / Linux: `python3 prepare_sd.py ... --out /Volumes/SD/switch/NFSMostWanted2012`.
@@ -239,19 +261,21 @@ Los mensajes del port salen en inglés; aquí está qué significan y qué hacer
 | **"Setting up the game did not work"** (la preparación falló) | El mensaje dice por qué: un APK que solo trae la versión de 64 bits (usa uno con `lib/armeabi-v7a`), un archivo dañado (vuelve a copiarlo) o falta de espacio libre. |
 | **"Please start the Homebrew Menu in title-takeover mode"** | Mantén **R** al abrir un juego y luego abre el port. Ver [Abrir el juego](#abrir-el-juego). |
 | **"A game file is damaged"** (un archivo del juego está dañado) | Una de las bibliotecas del juego en `game/lib/` quedó cortada o dañada (una copia interrumpida o un error de la tarjeta SD). El port ya la borró: vuelve a poner tu APK en `game/` y ábrelo otra vez, y saca de ahí una copia nueva. Si pasa seguido, revisa tu tarjeta SD en una computadora. |
-| **El juego se cierra justo después de abrirlo** | Actualiza a la 0.2.8 o posterior: corrige un cierre al abrirlo que pasaba en algunas consolas. Si sigue cerrándose, mira el final de `log.txt`: desde la 0.2.8, una sección `CRASH` o una línea marcada `E/` dice qué pasó. Revisa que lo abras en modo title takeover (**R + un juego**). Luego, por favor, [repórtalo](#reportar-un-error) con `log.txt`. |
-| **Después de jugar un buen rato, un auto no aparece en el garaje y luego una carrera queda en negro** | Actualiza a la 0.3.1 o posterior. Hasta la 0.3.0 el port se quedaba sin hilos después de unas 90 cargas de autos y carreras (más o menos una hora de juego, antes si miras muchos autos); `log.txt` muestra entonces `pthread_create failed`. |
+| **El juego se cierra justo después de abrirlo** | Actualiza a la 0.2.8 o posterior: corrige un cierre al abrirlo que pasaba en algunas consolas. Si sigue cerrándose, mira el final de `logs/log.txt`: desde la 0.2.8, una sección `CRASH` o una línea marcada `E/` dice qué pasó. Revisa que lo abras en modo title takeover (**R + un juego**). Luego, por favor, [repórtalo](#reportar-un-error) con el log. |
+| **Después de jugar un buen rato, un auto no aparece en el garaje y luego una carrera queda en negro** | Actualiza a la 0.3.1 o posterior. Hasta la 0.3.0 el port se quedaba sin hilos después de unas 90 cargas de autos y carreras (más o menos una hora de juego, antes si miras muchos autos); el log muestra entonces `pthread_create failed`. |
 | **El juego se cierra o la pantalla queda negra** | En `settings.ini`, prueba `direct_memory=off` y después `gl_thread=off` (de a uno; cada cambio se aplica al volver a abrirlo). |
-| **Pocos FPS** | Abre el menú de depuración (ZL + ZR + Menos) y pon *Frame-rate counter: full*. `log.txt` escribe cada 10 segundos una línea `perf:` que termina diciendo qué frena los FPS (código del juego, driver gráfico o GPU). Subir el reloj de la CPU ayuda cuando dice "game code". |
-| **Tirones cortos aunque el contador marca 30** | Las líneas `perf:` de `log.txt` los cuentan ("hitches") y muestran cuánto esperó el juego a la tarjeta SD ("game waited"). Por favor [repórtalos](#reportar-un-error) con `log.txt`. Una tarjeta SD lenta o casi llena los empeora. |
-| **Las cargas son lentas** | La primera vez después de instalar (o de borrar `cache/`) es la más lenta: desde la segunda vez, el port traduce el código del juego por adelantado (la caché JIT, en `cache/`). `log.txt` tiene una línea `thread ... finished after ...` por cada pantalla de carga; inclúyela en tu reporte. |
-| **El sonido cruje o se distorsiona** | Baja *Sound volume* (volumen del sonido) en el menú de depuración (ZL + ZR + Menos). 70% es el valor por defecto; 100% es la mezcla completa del juego, que se corta en los momentos fuertes. Si en cambio el sonido se entrecorta, `log.txt` cuenta los "dropouts" (cortes): por favor repórtalo. |
+| **El juego se cierra, la pantalla queda en negro o la imagen se ve mal (0.5.0)** | Abre el port manteniendo **ZL**: así dibuja con OpenGL en lugar de deko3d. Si eso lo arregla, elige OpenGL en el menú de depuración (GRAPHICS, *Graphics API*) y por favor abre un issue con `logs/log.txt`. Si una vez con deko3d se detiene en su primer medio minuto, la siguiente usa OpenGL sola (el menú de depuración, INFORMATION, *Graphics* lo dice). |
+| **La actualización no funcionó** | La página UPDATES dice por qué (sin internet, el límite de pedidos de GitHub por una hora, la SD llena...). No se cambió nada: inténtalo más tarde, o copia a mano el zip de la nueva versión en la SD. |
+| **Pocos FPS** | Abre el menú de depuración (ZL + ZR + Menos) y pon *Frame-rate counter: full*. `logs/log.txt` escribe cada 10 segundos una línea `perf:` que termina diciendo qué frena los FPS (código del juego, driver gráfico o GPU). Con el reloj de CPU en *Auto* (el valor por defecto desde la 0.5.0) el port lo sube solo mientras el código del juego lo necesita, y escribe una línea `CPU clock auto` cada vez; cuando la GPU es la que frena, ayuda un reloj de GPU más alto. |
+| **Tirones cortos aunque el contador marca 30** | Las líneas `perf:` de `logs/log.txt` los cuentan ("hitches") y muestran cuánto esperó el juego a la tarjeta SD ("game waited"). Por favor [repórtalos](#reportar-un-error) con el log. Una tarjeta SD lenta o casi llena los empeora. |
+| **Las cargas son lentas** | La primera vez después de instalar (o de borrar `cache/`) es la más lenta: desde la segunda vez, el port traduce el código del juego por adelantado (la caché JIT, en `cache/`). el log tiene una línea `thread ... finished after ...` por cada pantalla de carga; inclúyela en tu reporte. |
+| **El sonido cruje o se distorsiona** | Baja *Sound volume* (volumen del sonido) en el menú de depuración (ZL + ZR + Menos). 70% es el valor por defecto; 100% es la mezcla completa del juego, que se corta en los momentos fuertes. Si en cambio el sonido se entrecorta, el log cuenta los "dropouts" (cortes): por favor repórtalo. |
 | **La consola se congela** | Espera un momento e intenta cerrar el juego desde el menú HOME antes de mantener el botón de encendido: apagar la consola a la fuerza mientras escribe en la tarjeta SD puede dañar archivos. |
 | **El Homebrew Menu muestra el port dos veces** | Todavía hay un `.nro` viejo en la carpeta: bórralo (o abre una vez la versión nueva, que lo borra sola). |
 
 ## Reportar un error
 
-Abre un [issue](../../../issues/new/choose) y adjunta **`log.txt`** de la carpeta del port. Indica la
+Abre un [issue](../../../issues/new/choose) y adjunta **`logs/log.txt`** de la carpeta del port (y `logs/previous-log.txt` si el port se cerró y lo volviste a abrir). Indica la
 versión del port, las versiones de tu firmware y de Atmosphère, y si jugabas en modo portátil o en
 el dock. Si el juego se cerró con un error, adjunta también el archivo más nuevo de
 `sd:/atmosphere/crash_reports/`, si hay uno. Nunca adjuntes archivos del juego (APK, OBB o archivos
@@ -268,5 +292,5 @@ el dock. Si el juego se cerró con un error, adjunta también el archivo más nu
 | **emuMMC** | Una copia del sistema de la Switch en la tarjeta SD, para usar el firmware modificado sin tocar el sistema propio de la consola. La forma más segura de usar homebrew. |
 | **Homebrew Menu** | El menú que muestra y abre las apps homebrew (archivos `.nro`) en la Switch. |
 | **Title takeover** | Abrir el Homebrew Menu manteniendo **R** al iniciar un juego, para que el homebrew reciba toda la memoria que recibe un juego. Este port lo necesita. |
-| **`.nro`** | Una app homebrew para la Switch. `NFSMostWanted2012-<versión>.nro` es el port. |
+| **`.nro`** | Una app homebrew para la Switch. `NFSMostWanted2012.nro` es el port. |
 | **Raíz de la tarjeta SD** | El nivel principal de la tarjeta SD, fuera de cualquier carpeta. Ahí va la carpeta `switch`. |

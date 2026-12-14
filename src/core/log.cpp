@@ -61,10 +61,10 @@ bool open_one(const std::string& path) {
 }
 bool open_file(const std::string& path) {
     // log.txt can still be open from an earlier run in the same Homebrew
-    // loader session (0.2.7 and older never closed it): then log-2.txt.
+    // loader session (0.2.7 and older never closed it): then log-new.txt.
     if (open_one(path)) return true;
     const size_t dot = path.rfind('.');
-    return dot != std::string::npos && open_one(path.substr(0, dot) + "-2" + path.substr(dot));
+    return dot != std::string::npos && open_one(path.substr(0, dot) + "-new" + path.substr(dot));
 }
 void write_file(const char* data, size_t n, bool sync) {
     if (!n) return;
@@ -95,8 +95,10 @@ void close_file() { ::close(g_fd); }
 bool ensure_open() {
     if (g_open.load()) return true;
     if (g_closed.load()) return false;
-    const std::string path = game::paths::root().empty() ? std::string() : game::paths::log_file();
-    if (path.empty() || !open_file(path)) return false;
+    if (game::paths::root().empty()) return false;
+    game::paths::rotate_logs();
+    const std::string path = game::paths::log_file();
+    if (!open_file(path)) return false;
     g_open = true;
     return true;
 }

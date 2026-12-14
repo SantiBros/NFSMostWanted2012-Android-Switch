@@ -1,21 +1,27 @@
 // Where the port keeps its files: everything lives in one folder, the one the
 // .nro was started from on the Switch (sd:/switch/NFSMostWanted2012/ by default;
 // the folder and the .nro can be renamed), NFSMW_ROOT (or ./gamedata) on the
-// desktop.
+// desktop. Since 0.5.0 it is laid out like the Spider-Man 2 and Pepperland
+// ports' folders:
 //
-//   NFSMostWanted2012-<version>.nro   the port (any name works)
-//   settings.ini        the port's own settings (also changed in the debug menu)
-//   log.txt             what happened at the last start (send it with bug reports)
+//   NFSMostWanted2012.nro   the port (any name works; one name for every version
+//                       since 0.5.0, so a forwarder keeps working after updates)
+//   README.txt, LICENSES.txt   the guide and the open-source licenses
 //   game/               files from the player's own copy of the game
 //     main.1003128.com.ea.games.nfs13_row.obb   the game data, unchanged
 //     lib/              the 5 armeabi-v7a libraries from the APK
 //     assets/           the APK's assets/ folder
-//   cache/              the port's own caches, rebuilt when missing (translated-code lists)
-//   save/               what the game writes
+//   save/               everything to back up
 //     progress/         the career save (nfstr_save.sb): money, reputation,
 //                       cars and upgrades, events, Most Wanted progress
 //     settings/         the game's own settings and small state files
 //                       (language, version, agreement accepted, ...)
+//     states/           the save states (slot1.state ...)
+//     achievements.txt  the achievements and the port's counters
+//   music/              the player's own songs (made by the player)
+//   cache/              the port's own caches, rebuilt when missing (safe to delete)
+//   logs/               log.txt (this start), previous-log.txt, older-log.txt
+//   settings.ini        the port's own settings (also changed in the debug menu)
 //
 // The game sees Android paths; from_android() maps them into this layout:
 //   /data/data/<pkg>/files/var/nfstr_save*      -> save/progress/
@@ -25,10 +31,13 @@
 //   /proc, /sys (CPU and memory information)    -> built into the .nro (romfs)
 //
 // Folders of earlier versions (lib/, apk/assets/, fs/, the OBB next to the
-// .nro, save/internal, save/external, save/system) are moved into this layout
-// at start-up, so existing progress is kept. So are the files of the port's
-// folder under its earlier names (sd:/switch/NFSMostWanted/, sd:/switch/nfsmw/),
-// when it holds this port's files; the old version's .nro is then removed.
+// .nro, save/internal, save/external, save/system; 0.4.0's states/ and
+// achievements.txt beside the .nro) are moved into this layout at start-up, so
+// existing progress is kept. So are the files of the port's folder under its
+// earlier names (sd:/switch/NFSMostWanted/, sd:/switch/nfsmw/), when it holds
+// this port's files; the old version's .nro is then removed. What earlier
+// releases put in the folder and no longer needs (the source/ copy of the
+// source code, log.txt beside the .nro, the versioned .nro files) is removed.
 #pragma once
 
 #include <string>
@@ -49,9 +58,16 @@ std::string save_dir();      // <root>/save
 std::string progress_dir();  // <root>/save/progress
 std::string settings_dir();  // <root>/save/settings
 std::string settings_file(); // <root>/settings.ini (the port's settings)
-std::string log_file();
+std::string states_dir();    // <root>/save/states (0.4.0: <root>/states)
+std::string achievements_file();  // <root>/save/achievements.txt (0.4.0: beside the .nro)
+std::string log_dir();       // <root>/logs
+std::string log_file();      // <root>/logs/log.txt
+// Before the log is opened: logs/ made, the last two starts' logs kept as
+// previous-log.txt and older-log.txt (a start that crashed is not lost when the
+// port is started again). Once per run.
+void rotate_logs();
 std::string cache_dir();     // <root>/cache: the port's own caches (safe to delete)
-// The same, as shown to the player ("switch/NFSMostWanted2012/log.txt").
+// The same, as shown to the player ("switch/NFSMostWanted2012/logs/log.txt").
 std::string display(const std::string& host_path);
 
 // Host path for an absolute, normalized Android path the game uses.

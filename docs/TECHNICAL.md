@@ -417,6 +417,88 @@ with newlib's limit moving underneath), and a four-thread stress test of `switch
 newlib's malloc (`tools/alloctrace/heaptest/`, also under ThreadSanitizer). On the console:
 handheld only (the developer's Switch Lite has no dock). Docked needs a report.
 
+## deko3d (0.5.0)
+
+The Switch build draws with deko3d, the Switch's own graphics API, instead of Mesa's OpenGL ES
+driver. The game and the port keep calling OpenGL ES 2.0; `src/gfx/dk_gles.cpp` answers those calls
+(`platform::gl_get_proc` hands out its functions) on deko3d. It is adapted from the GL layer of the
+Spider-Man 2 port, cut down to GLES2 and extended for what this game uses:
+
+- **Objects as GLES has them, turned into deko3d's at each draw.** Textures, renderbuffers,
+  framebuffers, buffers and programs are kept with their GL state; a draw sends only the state that
+  changed (dirty bits), binds the window or a framebuffer's images, and records into one command
+  buffer that goes to the GPU at each swap (and at `glFinish` / `glReadPixels`). Memory a GL object
+  let go of is freed once the GPU is past the commands that used it (fences). The CPU stays at most
+  two frames ahead of the GPU.
+- **GL's conventions.** The device is made with depth -1 to 1, the origin at the lower left and y up,
+  so rows, viewports, scissors, blits and read-backs mean what they mean in GL; deko3d's swapchain
+  flips the picture for the screen.
+- **Formats.** RGBA8 and RGB8 (RGBX8), the packed 565 / 4444 / 5551 types (converted), luminance and
+  alpha (R8 / RG8 with a swizzle), float and half-float, depth and depth-stencil, ETC1 (as ETC2,
+  which reads it), and S3TC. A texture gets one level until a second level is uploaded or
+  `glGenerateMipmap` asks for the chain, so a picture that never gets mipmaps (the map's 58-67 MB
+  atlases docked) never takes a third more memory.
+- **Order.** Uploads go through staging memory and a copy recorded in order with the draws, in strips
+  of 4 MB; a load that uploads hundreds of MB between two frames sends the commands every 16 MB of
+  uploads and waits when 48 MB are on their way. A buffer changed while the GPU may still read it
+  gets new memory (the old one is freed later). Barriers sit between a draw and a copy that depend on
+  each other, between rendering into an image and sampling it, and at the start of each command
+  list (the last one may still be running).
+- **Uniforms.** Each program's uniforms live in one uniform buffer of its own; the bytes `glUniform*`
+  changed since the last draw are written by the GPU in order with the draws
+  (`dkCmdBufPushConstants`).
+- **Shaders.** `src/gfx/dk_glsl.cpp` rewrites the game's GLSL ES 1.00 for deko3d's compiler: one
+  statement a line, attributes and varyings with locations, samplers with bindings, the other
+  uniforms in one std140 block, `texture2D` and the like as `texture`, `gl_FragColor` as an output.
+  libuam, deko3d's shader compiler, compiles both stages on the console when a program links; the
+  result is kept in `cache/deko3d.cache` (keyed by the rewritten text) for the next starts. Every
+  program the PC test build met (27 of the game's, in the menus, the map, events, races and the
+  garage, and the overlay's 3) compiles (`tools/dkshaders`).
+- **What it cannot do** it says once in the log (`deko3d: ... left out`) instead of failing:
+  `GL_FIXED` vertex data, blits between formats the 2D engine does not take.
+
+**OpenGL as the backup** (`src/game/graphics_api.cpp`, `settings.ini`: `graphics_api`,
+`deko3d_failed`). If deko3d does not start, `gl_init` uses EGL and Mesa as before. A check file
+(`cache/deko3d.check`) is written before a start on deko3d and removed once the game has drawn for
+half a minute; found at a start, that start and the next ones use OpenGL until deko3d is chosen
+again in the debug menu (GRAPHICS, *Graphics API*). A GPU error (the queue in its error state) is
+never sent anything more: the port marks deko3d as failed and closes with a message. **ZL** held at
+start uses OpenGL for that start. The perf lines in the log add deko3d's memory, draws per frame and
+programs compiled or taken from the cache.
+
+## Updates inside the game (0.5.0)
+
+The debug menu's UPDATES page (`src/game/update.cpp`) follows the Spider-Man 2 and Pepperland ports'
+updaters. On a worker thread, when the player asks: the console's network service, sockets and TLS
+are opened (the Switch's `ssl` service, with its own certificates and host-name check), GitHub's list
+of releases is read (`api.github.com/repos/SantiBros/NFSMostWanted2012-Android-Switch/releases`), and
+the newest release that is not a draft or a pre-release, has the asset
+`NFSMostWanted2012-<version>.nro`, and whose tag names the same version is taken
+(`src/game/update_core.cpp`: HTTP/1.1 with redirects and chunks, a small JSON reader). Its
+description is shown as plain text. The `.nro` is downloaded through its `browser_download_url` (so
+GitHub counts the download) into `<this .nro>.new`, with its SHA-256 computed as it comes, then
+checked: the size GitHub gives, the SHA-256 GitHub gives as the asset's digest (or the one the
+release description lists next to the file name), and the NRO itself (complete, with this port's
+title and author and the release's version in its NACP). Only then is the running `.nro` renamed to
+`.nro.old` and the new one given its name (put back if a rename fails); anything else removes the
+`.new` file and changes nothing. *Restart* ends the main loop and `envSetNextLoad` makes the
+homebrew loader start the new `.nro`. Nothing but the `.nro` is touched. On a computer the page talks
+to a local test server (`NFSMW_UPDATE_SERVER`); `tools/tests/update_test.sh` tests the core parts.
+
+## CPU clock Auto (0.5.0)
+
+`src/game/clock_governor.h` picks the CPU clock among the five of Nintendo's performance profiles
+(1020, 1224, 1428, 1581 and 1785 MHz). Every half second it gets the frames, the late ones (over 1.25
+times the frame budget) and the busiest CPU thread's work per frame: the game thread's tick without
+its waits for the GL thread, or the GL thread's busy time without its wait for the screen. Late
+frames with that thread above 80% of the budget, or above 95% at all: one step up at once. Late frames
+with the CPU far from the budget (the GPU or a load): no change. Eight calm windows in a row whose work
+would still fit in 75% of the budget at the next step down: one step down; a step that had to be
+raised again soon after going down waits twice as long the next time (up to a minute), so it does
+not go back and forth. The loading boost (1785 MHz while the game loads) takes over during loads.
+Each change is a `CPU clock auto` line in the log. Auto is the default from 0.5.0; a `settings.ini`
+with `cpu_clock=stock` (the old default) moves to it.
+
 ## Achievements (0.4.0)
 
 `src/game/achievements.cpp`, the page in `src/game/port_menu.cpp`. 37 achievements with names,
@@ -651,7 +733,8 @@ The loader never lets the game reach EA's servers. Everything the game uses to g
 refused in `src/hle/net_block.cpp`. That covers sockets (`socket`, `connect`, `send`, ...) and
 name lookups (`getaddrinfo`, `gethostbyname`). On top of that:
 
-- the Switch build does not start the console's network service at all;
+- the game never gets the console's network: the Switch build opens it only for the in-game
+  updater (below), only when the player asks it to check, and closes it again when done;
 - the game is told the device has no network (EA Nimble `Network.getStatus()` returns `NONE`);
 - telemetry is switched off before the game starts (`files/enable.telemetry` = `0`);
 - requests to open web pages or the store are ignored.
@@ -945,7 +1028,16 @@ Notes:
 ## The port's folder and the first-start setup
 
 The port finds its files in the folder it was started from, so the folder and the `.nro`
-can be renamed or moved. `settings.ini`, `log.txt` and `save/` are created at the first start.
+can be renamed or moved. `settings.ini`, `logs/`, `cache/` and `save/` are created at the first start.
+Since 0.5.0 the layout follows the Spider-Man 2 and Pepperland ports' (`src/game/paths.h`): one
+`.nro` name for every version, everything to back up in `save/` (the career, the game's settings,
+the save states, the achievements), the logs in `logs/` (this start's and the two before it,
+rotated by `paths::rotate_logs()` before the log opens, so a crashed start's log survives the next
+start), and nothing the port does not use: the release no longer ships the `source/` copy or
+`prepare_sd.py`, and the first start of 0.5.0 removes them from an older folder when they are the
+port's own (`source/` only with the port's own `CMakeLists.txt`, `paths.cpp` and `gles.cpp` in it;
+`sd:/prepare_sd.py` only with the script's own header), with the old versioned `.nro`. A
+`<name>.nro.new` left by an update that was cut off is removed too.
 
 The game keeps all of its career in one binary file (`nfstr_save.sb`, EA's chunked SBIN
 format): money, reputation, cars and events are records inside it, so they cannot live in
