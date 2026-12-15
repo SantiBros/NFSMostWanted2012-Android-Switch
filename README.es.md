@@ -603,6 +603,16 @@ cmake --build build-switch -j
 El resultado es `build-switch/NFSMostWanted2012.nro`. Los detalles están en
 [docs/BUILDING.md](docs/BUILDING.md) (en inglés).
 
+## Más de SantiBros
+
+Otros proyectos homebrew gratuitos para Nintendo Switch del mismo autor:
+
+- 🕷️ **[Spider-Man 2 (Xbox, 2004)](https://github.com/SantiBros/SpiderMan2-2004-NX/blob/main/README.es.md)**: balancéate por Nueva York en modo Original o Remaster, con modo foto y logros
+- 🎸 **[Pepperland NX: The Beatles: Rock Band (Xbox 360)](https://github.com/SantiBros/Pepperland-NX/blob/main/README.es.md)**: guitarra y bajo en el control, mi primer port en llegar a la 1.0
+- 🃏 **[Compendium](https://github.com/SantiBros/Compendium-NX/blob/main/README.es.md)**: un gestor de mods de Persona 5 Royal que arma el CPK del juego en la consola, sin PC
+
+Todos en [mi perfil de GitHub](https://github.com/SantiBros).
+
 ## Apoyo
 
 Si te gusta este port, puedes apoyar mi trabajo en Ko-fi. ¡Me ayuda a seguir actualizando mis ports y crear nuevos!
