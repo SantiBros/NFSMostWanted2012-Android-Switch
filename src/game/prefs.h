@@ -1,7 +1,8 @@
 // The port's own options, saved in settings.ini in the port's folder
 // (sd:/switch/NFSMostWanted2012/settings.ini on the Switch, see game/paths.h):
 //  - gyro steering, switched in the game's Options > Controls > TILT TO STEER;
-//  - the performance settings of the debug menu (ZL + ZR + Minus).
+//  - GAME SETTINGS (Options > GAME SETTINGS, 0.4.0) and the debug menu's
+//    technical ones (ZL + ZR + Minus).
 // The file is plain text and can also be edited by hand.
 #pragma once
 
@@ -30,7 +31,7 @@ struct Values {
     float gyro_max_angle = 30;  // degrees of tilt for full lock (10-60)
     bool gyro_invert = false;
 
-    // Performance (debug menu)
+    // Performance (GAME SETTINGS)
     int fps_limit = 30;      // 30, 60, or 0 = no limit
     bool vsync = true;
     int scene_scale = 100;   // 3D scene resolution in % of the screen (50-100)
@@ -68,7 +69,7 @@ struct Values {
     bool achievement_notices = true;
     // 0.4.0: the graphics API (platform::GraphicsApi): deko3d, the Switch's own, or OpenGL through Mesa. A start
     // on deko3d that stops before the game has drawn for half a minute, or a GPU error, sets deko3d_failed: OpenGL
-    // from the next start until deko3d is chosen again (debug menu). Takes effect at start-up.
+    // from the next start until deko3d is chosen again (debug menu, SYSTEM). Takes effect at start-up.
     int graphics_api = kApiDeko3d;
     bool deko3d_failed = false;
     bool gl_thread = true;   // run GL calls on their own thread (takes effect at start-up)

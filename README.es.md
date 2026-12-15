@@ -61,7 +61,11 @@ algo falla, abre un [issue](../../issues) con tus logs (`logs/log.txt`): así em
 >   mantener **ZL** al abrir el port lo elige para esa vez).
 > - **Reloj de CPU Auto**: los 1020 MHz propios de la consola mientras alcancen para 30 FPS, un paso
 >   más solo mientras el juego lo necesite, así que ya no hace falta un overclock fijo por si acaso.
-> - **Actualizaciones desde el juego**: menú de depuración → **UPDATES**. Busca la versión más nueva
+> - **GAME SETTINGS** (*AJUSTES DEL JUEGO* con el juego en español), un menú de ajustes con el estilo
+>   del propio juego: **Options → GAME SETTINGS**, o **X** en la página SETTINGS del juego (también
+>   desde el menú de pausa, en plena carrera). Cuatro categorías que cambias con **L / R**: GRAPHICS,
+>   PERFORMANCE, CONTROLS & SOUND y UPDATES. Ya no hace falta el menú de depuración para ellas.
+> - **Actualizaciones desde el juego**: GAME SETTINGS → **UPDATES**. Busca la versión más nueva
 >   aquí en GitHub, muestra las novedades, la descarga con su progreso, la verifica y la instala. Tus
 >   partidas y ajustes se conservan; si algo falla, no se cambia nada.
 > - **Una carpeta más ordenada**, como la de los ports de Spider-Man 2 y Pepperland: un solo
@@ -123,12 +127,12 @@ consola.</sub></p>
     <td align="center"><sub>Nuevo en la 0.4.0: estados guardados (pausa → ESTADOS)</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/screenshots/debug-menu.jpg" alt="El menú de depuración del port, página GRAPHICS"></td>
+    <td><img src="docs/images/screenshots/game-settings.jpg" alt="GAME SETTINGS, página GRAPHICS: nivel de detalle, efectos de celulares, resolución 3D, antialiasing, filtrado anisotrópico"></td>
     <td><img src="docs/images/screenshots/debug-menu-info.jpg" alt="El menú de depuración del port, página INFORMATION"></td>
   </tr>
   <tr>
-    <td align="center"><sub>El menú de depuración (ZL + ZR + Menos), página GRAPHICS: efectos de celulares, antialiasing, filtrado anisotrópico</sub></td>
-    <td align="center"><sub>Su página INFORMATION: FPS, relojes, temperaturas, batería, tiempos de carga (algunos solo en la consola)</sub></td>
+    <td align="center"><sub>Nuevo en la 0.4.0: GAME SETTINGS (Options → GAME SETTINGS), página GRAPHICS</sub></td>
+    <td align="center"><sub>El menú de depuración (ZL + ZR + Menos), página INFORMATION: FPS, relojes, temperaturas, batería, tiempos de carga (algunos solo en la consola)</sub></td>
   </tr>
 </table>
 
@@ -198,12 +202,15 @@ capturas de carrera es el tutorial del propio juego para manejar con control. M�
   que busque una actualización.
 - **Tu partida en un solo archivo** (`save/progress/nfstr_save.sb`): fácil de respaldar, y se
   conserva al actualizar.
-- **Menú de depuración** (ZL + ZR + Menos), cinco páginas que cambias con L / R: rendimiento (límite
-  de FPS, VSync, relojes de CPU / GPU / memoria, el impulso al cargar), gráficos (API gráfica, nivel de
-  detalle, efectos de celulares, antialiasing, filtrado anisotrópico, resolución 3D, contador de FPS),
-  controles y sonido (inclinación para girar, vibración, volumen, tus canciones, avisos de logros),
-  información en vivo (API gráfica, relojes, temperaturas, batería, tiempos de carga) y
-  actualizaciones.
+- **GAME SETTINGS**, en los menús del propio juego (Options → GAME SETTINGS, o X en la página
+  SETTINGS del juego, también en el menú de pausa), cuatro categorías que cambias con L / R: gráficos
+  (nivel de detalle, efectos de celulares, resolución 3D, antialiasing, filtrado anisotrópico),
+  rendimiento (límite de FPS, VSync, relojes de CPU / GPU / memoria, el impulso al cargar, contador de
+  FPS), controles y sonido (inclinación para girar, vibración, volumen, tus canciones, avisos de
+  logros) y actualizaciones. Los cambios se guardan al momento y la mayoría se aplica mientras juegas.
+- **Menú de depuración** (ZL + ZR + Menos) para la parte técnica: la API gráfica, GL en su propio
+  núcleo, el acceso directo a la memoria e información en vivo (relojes, temperaturas, batería, tiempos
+  de carga).
 - **Tres cierres inesperados del juego original, corregidos** en el port.
 
 ## Qué necesitas
@@ -262,7 +269,7 @@ sd:/switch/NFSMostWanted2012/
 ├── music/                        TUS canciones para las carreras (MP3, FLAC), si agregas alguna
 ├── cache/                        código traducido y shaders compilados: cargas más rápidas (se puede borrar)
 ├── logs/                         log.txt y los de las dos veces anteriores: adjúntalos al reportar un error
-└── settings.ini                  los ajustes del port (también se cambian en el menú de depuración)
+└── settings.ini                  los ajustes del port (también se cambian en GAME SETTINGS)
 ```
 
 </details>
@@ -272,8 +279,8 @@ el script opcional para PC y la [solución de problemas](docs/INSTALL.es.md#solu
 
 ### Actualizar
 
-**Desde la 0.4.0, dentro del juego:** abre el menú de depuración (**ZL + ZR + −**), ve a **UPDATES**
-con **L / R** y presiona **A** en *Check for updates*. Si hay una versión más nueva, muestra sus
+**Desde la 0.4.0, dentro del juego:** abre **Options → GAME SETTINGS**, ve a **UPDATES** con
+**L / R** y presiona **A** en *Check for updates* (*Buscar actualizaciones* con el juego en español). Si hay una versión más nueva, muestra sus
 novedades; **A** la descarga y la instala (con una barra de progreso, y verifica que el archivo sea el
 de la versión publicada) y **A** otra vez reinicia el port con ella. Solo se reemplaza el `.nro`, el
 anterior se guarda como `NFSMostWanted2012.nro.old`, y tus partidas y ajustes se conservan. La consola
@@ -340,8 +347,10 @@ Switch, pero no iguales, a propósito ([por qué](#preguntas-frecuentes)).</sub>
 
 **Giroscopio**: en el juego, *Options > Controls > TILT TO STEER*. Con la consola derecha vas en línea
 recta; unos 30° de inclinación es el giro máximo. Todos los botones siguen funcionando.<br>
-**Menú de depuración**: mantén **ZL + ZR** y presiona **Menos**; **L / R** cambian de página. Los cambios
-se guardan al momento en `settings.ini`.
+**GAME SETTINGS**: *Options > GAME SETTINGS*, o **X** en la página SETTINGS del juego (en una carrera:
+pausa > SETTINGS > **X**); **L / R** cambian de categoría. Los cambios se guardan al momento en
+`settings.ini`.<br>
+**Menú de depuración** (ajustes técnicos e información en vivo): mantén **ZL + ZR** y presiona **Menos**.
 
 ## Estado
 
@@ -370,6 +379,7 @@ se guardan al momento en `settings.ini`.
 | Gráficos con deko3d | 🧪 Nuevo en la 0.4.0: todos los shaders del juego que vio la versión de prueba para PC compilan para deko3d, pero deko3d solo funciona en una consola y todavía no está confirmado en una. Si falla, el port vuelve solo a OpenGL (o mantén **ZL** al abrirlo) |
 | Actualizaciones desde el juego | 🧪 Nuevo en la 0.4.0: probado de punta a punta en la PC contra un servidor local (buscar, descargar, SHA-256, instalar, reiniciar; un archivo incorrecto no cambia nada). La parte de red de la Switch es la del port de Spider-Man 2 |
 | Reloj de CPU Auto | 🧪 Nuevo en la 0.4.0: comprobado con escenas simuladas en la PC; falta confirmar en consola qué relojes elige (cada cambio queda en el log) |
+| Menú GAME SETTINGS | 🧪 Nuevo en la 0.4.0: cada ajuste comprobado en la versión de prueba para PC (desde Options y desde el menú de pausa en una carrera); los relojes de la Switch solo cambian en una consola |
 | Giroscopio, relojes personalizados | 🧪 Nuevo, aún sin confirmar en muchas consolas: se agradecen comentarios |
 | Funciones en línea (Autolog, clasificaciones, cuenta EA, tienda) | ❌ No disponibles: el port no usa internet a propósito |
 
@@ -389,15 +399,16 @@ los logs de la carpeta `logs/` del port:
 |---|---|
 | 🔌 **Poner y sacar del dock mientras juegas** (nuevo en la 0.3.0) | En una Switch o Switch OLED, pon la consola en el dock y sácala durante una carrera y en los menús. ¿La imagen se ve bien? |
 | ⏱️ **Tiempos de carga** (nuevo en la 0.3.1) | La CPU ahora funciona a 1785 MHz mientras el juego carga. `logs/log.txt` tiene una línea `loading screen: ... s` por cada pantalla de carga: ¿cuánto duran las tuyas? |
-| ✨ **Antialiasing y efectos de celulares** (nuevo en la 0.3.1) | Activa el antialiasing (menú de depuración → GRAPHICS) y juega un poco, en portátil y en el dock si puedes: ¿los FPS se mantienen en 30? |
+| ✨ **Antialiasing y efectos de celulares** (nuevo en la 0.3.1) | Activa el antialiasing (GAME SETTINGS → GRAPHICS) y juega un poco, en portátil y en el dock si puedes: ¿los FPS se mantienen en 30? |
 | 🗺️ **En el dock, varios eventos** (corregido en la 0.4.0) | En el dock, juega cuatro o cinco eventos seguidos y vuelve al mapa entre ellos: ¿el mapa sigue cargando? Cada línea `perf:` de `logs/log.txt` ahora muestra la memoria propia del port (`host heap ...`). |
 | 💾 **Estados guardados** (nuevo en la 0.4.0) | En una carrera, guarda en una casilla, sigue manejando y luego cárgala: ¿todo vuelve a estar donde estaba? ¿Se sigue cargando después de cerrar y volver a abrir el juego? |
 | 🎵 **Tus propias canciones** (nuevo en la 0.4.0) | Pon algunos archivos MP3 o FLAC en la carpeta `music`: ¿suenan en las carreras, con el artista y el título correctos? |
 | 🏆 **Logros** (nuevo en la 0.4.0) | Juega algunos eventos y abre Opciones → LOGROS: ¿se desbloquean los que ganaste? |
 | 📳 **Vibración** (nuevo en la 0.3.2) | Choca contra una pared y luego usa el nitro: ¿el control vibra, y se siente bien (portátil, Joy-Con, Pro Controller)? |
 | 🎨 **deko3d** (nuevo en la 0.4.0) | ¿El juego se ve bien y funciona con deko3d (menú de depuración → INFORMATION → Graphics)? Si una vez falla, la siguiente usa OpenGL sola: manda `logs/previous-log.txt` de la vez que falló. |
-| ⬆️ **Actualizaciones** (nuevo en la 0.4.0) | Cuando salga la 0.4.1: ¿el menú de depuración → UPDATES la encuentra, la descarga y reinicia con ella? |
-| 🏎️ **FPS** | Activa el contador de FPS en el menú de depuración (ZL + ZR + Menos) y juega algunas carreras con el reloj de CPU en Auto. Las líneas `perf:` de `logs/log.txt` dicen qué limita los FPS, y las líneas `CPU clock auto` qué reloj necesitó. |
+| ⬆️ **Actualizaciones** (nuevo en la 0.4.0) | Cuando salga una versión más nueva: ¿GAME SETTINGS → UPDATES la encuentra, la descarga y reinicia con ella? |
+| ⚙️ **GAME SETTINGS** (nuevo en la 0.4.0) | Ábrelo desde Options y desde el menú de pausa (SETTINGS y luego X): ¿cada ajuste cambia lo que dice, y se mantiene al reiniciar? |
+| 🏎️ **FPS** | Activa el contador de FPS (GAME SETTINGS → PERFORMANCE) y juega algunas carreras con el reloj de CPU en Auto. Las líneas `perf:` de `logs/log.txt` dicen qué limita los FPS, y las líneas `CPU clock auto` qué reloj necesitó. |
 | 🪟 **Reflejos** | Si las ventanas de los edificios se ven mal en tu consola, una foto ayuda. |
 | 🌍 **Idiomas** | Si un texto todavía dice MOGA, o el + y el − se ven mal en tu idioma, una captura ayuda. |
 
@@ -505,8 +516,8 @@ Sí, desde la 0.4.0. Crea una carpeta llamada `music` en la carpeta del port
 (`switch/NFSMostWanted2012/music/`) y copia ahí archivos MP3 o FLAC; también pueden ir en
 subcarpetas. La próxima vez que abras el juego se suman a la lista de canciones de las carreras y
 aparecen en el recuadro de canción del menú de pausa con su artista y título, sacados de las
-etiquetas del archivo o de un nombre como `Artista - Título.mp3`. En el menú de depuración (ZL + ZR +
-Menos), CONTROLS & SOUND, *Your songs* elige si suenan **junto con** las del juego (lo
+etiquetas del archivo o de un nombre como `Artista - Título.mp3`. En GAME SETTINGS (Options → GAME SETTINGS),
+CONTROLS & SOUND, *Your songs* elige si suenan **junto con** las del juego (lo
 predeterminado), **en su lugar** o nunca. Los archivos que en realidad no son MP3 ni FLAC, o que
 están dañados o cortados, se saltan, y el log dice por qué. Usa solo música que tengas derecho a
 usar.
@@ -525,7 +536,7 @@ cerrar el juego o al actualizar el port.
 <details>
 <summary><b>El juego va lento. ¿Qué puedo hacer?</b></summary>
 
-Abre el menú de depuración (ZL + ZR + Menos) y activa el contador de FPS. Subir el reloj de la CPU es
+Abre GAME SETTINGS (Options → GAME SETTINGS), PERFORMANCE, y activa el contador de FPS. Subir el reloj de la CPU es
 lo que más ayuda; además, el log dice cada 10 segundos qué está frenando los FPS. Compartir esas
 líneas `perf:` en un issue ayuda a mejorar el port.
 </details>
@@ -535,7 +546,7 @@ líneas `perf:` en un issue ayuda a mejorar el port.
 
 El juego mezcla su sonido tan fuerte que los momentos fuertes se cortan, y eso suena como un
 crujido. Desde la 0.2.6 el port baja la mezcla al 70% por defecto; puedes cambiarlo en *Sound volume*
-(volumen del sonido) en el menú de depuración (ZL + ZR + Menos). Sube el volumen de la consola en su
+(volumen del sonido) en GAME SETTINGS, CONTROLS & SOUND. Sube el volumen de la consola en su
 lugar. Si el sonido se entrecorta o se detiene un momento, repórtalo con el log (`logs/log.txt`): ahí se cuentan
 esos cortes ("dropouts").
 </details>

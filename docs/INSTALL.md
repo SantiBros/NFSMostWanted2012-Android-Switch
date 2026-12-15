@@ -163,15 +163,21 @@ versioned `.nro`, the `source/` copy of the source code that 0.2.5 to 0.3.2 ship
 Make a folder named `music` in the port's folder and put MP3 or FLAC files in it (subfolders are
 fine). At the next start they join the game's race playlist: they play in races and show in the
 pause menu's song box with their artist and title (from the file's tags, or from a file name like
-`Artist - Title.mp3`). In the debug menu (ZL + ZR + Minus), CONTROLS & SOUND, *Your songs* picks
+`Artist - Title.mp3`). In GAME SETTINGS (Options → GAME SETTINGS), CONTROLS & SOUND, *Your songs* picks
 **With the game's** (the default), **Only yours** or **Off** (`custom_music` in `settings.ini`). A file that
 isn't really MP3 or FLAC, or is damaged or cut short, is left out, and the log says why.
 
 ## Achievements and save states
 
 - **Achievements**: Options → **ACHIEVEMENTS** (where MORE GAMES was). L/R switch between all,
-  unlocked and locked. A notice shows when one unlocks (*Achievement notices* in the debug menu's
-  CONTROLS & SOUND page turns it off).
+  unlocked and locked. A notice shows when one unlocks (*Achievement notices* in GAME SETTINGS,
+  CONTROLS & SOUND, turns it off).
+- **GAME SETTINGS**: Options → **GAME SETTINGS** (where USAGE SHARING was), or **X** on the game's
+  own SETTINGS page (in a race: pause → SETTINGS → **X**). **L / R** switch its categories:
+  GRAPHICS, PERFORMANCE, CONTROLS & SOUND and UPDATES. Up/Down picks a setting, Left/Right or **A**
+  changes it, **B** goes back. Changes are saved in `settings.ini` at once; NEXT START marks the
+  ones that apply when the game starts again. The debug menu (ZL + ZR + −) keeps the technical
+  settings (graphics API, GL thread, direct memory) and the live information.
 - **Save states**: in a race, pause → **SAVE STATES** (where HELP was; the help pages are still in
   Options). Pick a slot: **X** saves, **A** loads, **Y** deletes (press twice), **B** goes back. A
   state loads only in the event it was saved in. Your career save is never touched.
@@ -180,7 +186,7 @@ isn't really MP3 or FLAC, or is damaged or cut short, is left out, and the log s
 
 **Inside the game** (0.4.0 and later; the console must be online):
 
-1. Open the debug menu (**ZL + ZR + −**) and go to **UPDATES** with **L / R** (or tap the tab).
+1. Open **Options → GAME SETTINGS** and go to **UPDATES** with **L / R** (or tap the tab).
 2. **Check for updates** (A) asks GitHub for the newest release of the port. A newer one shows its
    version, size and what's new.
 3. **Download and install** (A) downloads that release's `.nro` with a progress bar and checks it:
@@ -254,12 +260,12 @@ The script checks your files and says what it did: `libapp.so sha256 a73dcc17...
 | **The game closes right after it starts** | Update to 0.2.8 or later: it fixes a crash at start-up that happened on some consoles. If it still closes, look at the end of `logs/log.txt`: since 0.2.8 a `CRASH` section, or a line marked `E/`, says what happened. Make sure you started in title-takeover mode (**R + a game**). Then please [report](#reporting-a-bug) it with the log. |
 | **After a long session, a car doesn't appear in the garage and then a race stays black** | Update to 0.3.1 or later. Up to 0.3.0 the port ran out of threads after about 90 car and race loads (about an hour of play, sooner when browsing many cars); the log then shows `pthread_create failed`. |
 | **The game crashes or the screen stays black** | In `settings.ini`, try `direct_memory=off`, then `gl_thread=off` (one at a time; each takes effect at the next start). |
-| **The game crashes, the screen stays black or the picture looks wrong (0.4.0)** | Start the port while holding **ZL**: it then draws with OpenGL instead of deko3d. If that helps, choose OpenGL in the debug menu (GRAPHICS, *Graphics API*) and please open an issue with `logs/log.txt`. A start on deko3d that stops in its first half minute makes the next start use OpenGL by itself (debug menu, INFORMATION, *Graphics* says so). |
+| **The game crashes, the screen stays black or the picture looks wrong (0.4.0)** | Start the port while holding **ZL**: it then draws with OpenGL instead of deko3d. If that helps, choose OpenGL in the debug menu (SYSTEM, *Graphics API*) and please open an issue with `logs/log.txt`. A start on deko3d that stops in its first half minute makes the next start use OpenGL by itself (debug menu, INFORMATION, *Graphics* says so). |
 | **The update didn't work** | The UPDATES page says why (no internet, GitHub's limit of requests for an hour, a full SD card...). Nothing was changed: try again later, or copy the new release zip onto the SD card by hand. |
-| **Low frame rate** | Open the debug menu (ZL + ZR + Minus) and set *Frame-rate counter: full*. `logs/log.txt` gets a `perf:` line every 10 seconds that ends by naming what holds the frame rate back (game code, graphics driver or GPU). With the CPU clock on *Auto* (the default since 0.4.0) the port raises it by itself while the game code needs it, and writes a `CPU clock auto` line each time; when the GPU holds it back, a higher GPU clock helps. |
+| **Low frame rate** | In GAME SETTINGS, PERFORMANCE, set *Frame-rate counter: Full*. `logs/log.txt` gets a `perf:` line every 10 seconds that ends by naming what holds the frame rate back (game code, graphics driver or GPU). With the CPU clock on *Auto* (the default since 0.4.0) the port raises it by itself while the game code needs it, and writes a `CPU clock auto` line each time; when the GPU holds it back, a higher GPU clock helps. |
 | **Short stutters although the counter shows 30** | The `perf:` lines in `logs/log.txt` count them ("hitches") and show how long the game waited for the SD card ("game waited"). Please [report](#reporting-a-bug) them with the log. A slow or nearly full SD card makes them worse. |
 | **Loading is slow** | The first start after installing (or after deleting `cache/`) is the slowest: from the second start on, the port translates the game's code ahead of time (the JIT cache, in `cache/`). the log has a line `thread ... finished after ...` for each loading screen; please include it in a report. |
-| **The sound crackles** | Lower *Sound volume* in the debug menu (ZL + ZR + Minus). 70% is the default; 100% is the game's full mix, which is cut off at loud moments. If the sound breaks up instead, the log counts the "dropouts": please report it. |
+| **The sound crackles** | Lower *Sound volume* in GAME SETTINGS, CONTROLS & SOUND. 70% is the default; 100% is the game's full mix, which is cut off at loud moments. If the sound breaks up instead, the log counts the "dropouts": please report it. |
 | **The console freezes** | Wait a moment and try to close the game from the HOME menu before you hold the power button: forcing the console off while it writes to the SD card can damage files. |
 | **The Homebrew Menu shows the port twice** | An older `.nro` is still in the folder: delete it (or start the new version once, which removes it). |
 

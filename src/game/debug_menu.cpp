@@ -9,15 +9,12 @@
 #include <vector>
 
 #include "core/memory.h"
-#include "game/achievements.h"
 #include "game/config.h"
-#include "game/custom_music.h"
-#include "game/motion.h"
 #include "game/overlay.h"
 #include "game/perf.h"
-#include "game/update.h"
+#include "game/port_menu.h"
 #include "game/prefs.h"
-#include "game/rumble.h"
+#include "game/setting_item.h"
 #include "hle/hle.h"
 #include "platform/thread.h"
 
@@ -36,32 +33,22 @@ s64 now_ms() {
     return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
-struct Choice {
-    int value;
-    std::string text;
-    std::string note;  // shown in orange when this value is chosen (side effects)
-};
-enum class Kind { Setting, Info, Restore, Close, Action };
-struct Item {
-    Kind kind;
-    std::string label;
-    int Values::*field_int = nullptr;
-    bool Values::*field_bool = nullptr;
-    float Values::*field_float = nullptr;
-    std::vector<Choice> choices;
-    bool restart = false;      // takes effect at the next start
-    bool switch_only = false;  // console clocks
-    std::string help;
-    std::string value;         // Info rows: the text on the right
-    bool note = false;         // Info rows: one line of text across the row (an update's notes)
-    int percent = -1;          // Action rows: a progress bar
-};
-// The menu's pages; L / R (or a tap on a tab) switch between them.
-enum Page { kPerformance, kGraphics, kControls, kInfo, kUpdates, kPages };
-const char* const kPageNames[kPages] = {"PERFORMANCE", "GRAPHICS", "CONTROLS & SOUND", "INFORMATION", "UPDATES"};
+using setting::Choice;
+using setting::fmt;
+using setting::Item;
+using setting::Kind;
+using setting::mhz_text;
+constexpr const char* kMenu = "debug menu";  // for the log
+
+// The menu's pages; L / R (or a tap on a tab) switch between them. The
+// settings a player changes (graphics, performance, controls and sound) and
+// the updater are in GAME SETTINGS (0.4.0, game/settings_page.h); this menu
+// keeps the technical ones and the live figures.
+enum Page { kSystem, kInfo, kPages };
+const char* const kPageNames[kPages] = {"SYSTEM", "INFORMATION"};
 
 bool g_open = false;
-int g_page = kPerformance;
+int g_page = kSystem;
 int g_sel = 0;
 std::vector<Item> g_items;
 std::string g_flash;  // short confirmation under the help text
@@ -101,87 +88,29 @@ float g_value_x0 = 0, g_value_mid = 0;
 bool g_touching = false;
 float g_touch_x = 0, g_touch_y = 0;
 
-std::string mhz_text(int khz) {
-    char b[32];
-    if (khz % 1000) std::snprintf(b, sizeof b, "%.1f MHz", khz / 1000.0);
-    else std::snprintf(b, sizeof b, "%d MHz", khz / 1000);
-    return b;
-}
-std::string fmt(const char* f, ...) __attribute__((format(printf, 1, 2)));
-std::string fmt(const char* f, ...) {
-    char b[256];
-    va_list ap;
-    va_start(ap, f);
-    std::vsnprintf(b, sizeof b, f, ap);
-    va_end(ap);
-    return b;
-}
-
 // ---- pages ------------------------------------------------------------------------
-void performance_items(std::vector<Item>& out, bool docked) {
-    Item fps{Kind::Setting, "Frame rate limit"};
-    fps.field_int = &Values::fps_limit;
-    fps.choices = {{30, "30 FPS", ""},
-                   {60, "60 FPS", "Only smoother when the game really reaches 60; otherwise motion gets uneven."},
-                   {0, "Off", "Frames come as fast as they can, so motion is uneven."}};
-    fps.help = "The game is made for 30 FPS. Below 30 it does not skip ahead but slows down, so a steady 30 "
-               "matters most.";
-    out.push_back(fps);
+void system_items(std::vector<Item>& out) {
+    Item link{Kind::Link, "Game settings"};
+    link.help = "Graphics, performance (frame rate, Switch clocks), controls, sound and updates are in the game's "
+                "menus: Options > GAME SETTINGS, or the game's SETTINGS page (also in the pause menu) and X. A opens "
+                "them.";
+    out.push_back(link);
 
-    Item vs{Kind::Setting, "VSync"};
-    vs.field_bool = &Values::vsync;
-    vs.choices = {{1, "On", ""}, {0, "Off", "The picture can tear (a visible line where two frames meet)."}};
-    vs.help = "Shows each frame at the screen's refresh. Off can lower input delay a little, but tears.";
-    out.push_back(vs);
-
-    Item cpu{Kind::Setting, "CPU clock"};
-    cpu.field_int = &Values::cpu_khz;
-    cpu.switch_only = true;
-    const char* above = "Above the console's normal clock: more heat and battery use.";
-    cpu.choices = {{prefs::kClockAuto, "Auto  (" + mhz_text((int)perf::governor_khz()) + " now)", ""},
-                   {prefs::kClockStock, "Stock (1020 MHz)", ""},
-                   {1224000, "1224 MHz", "A clock some Switch games use; slightly more battery use."},
-                   {1428000, "1428 MHz", above},
-                   {1581000, "1581 MHz", above},
-                   {1785000, "1785 MHz", above}};
-    cpu.help = "The translated game code runs on the CPU. Auto keeps the console's own 1020 MHz while that holds "
-               "30 FPS and goes one step up only while the game needs more, then back down. A fixed clock stays as "
-               "chosen.";
-    out.push_back(cpu);
-
-    Item gpu{Kind::Setting, "GPU clock"};
-    gpu.field_int = &Values::gpu_khz;
-    gpu.switch_only = true;
-    const char* hot = docked ? "" : "Above Nintendo's handheld limit: more heat and battery drain.";
-    const char* above_hh = docked ? "" : "Above the normal handheld clock: more battery use.";
-    const char* low = docked ? "Below the normal docked clock: slower graphics." : "";
-    gpu.choices = {{prefs::kClockAuto, docked ? "Auto  (stock when docked)" : "Auto  (460.8 MHz handheld)", ""},
-                   {prefs::kClockStock, docked ? "Stock (768 MHz)" : "Stock (307.2 MHz)", ""},
-                   {307200, "307.2 MHz", low},
-                   {384000, "384 MHz", docked ? low : above_hh},
-                   {460800, "460.8 MHz", docked ? low : above_hh},
-                   {614400, "614.4 MHz", docked ? low : hot},
-                   {768000, "768 MHz", hot}};
-    gpu.help = "The game is light on the GPU. Auto uses 460.8 MHz in handheld mode (the highest handheld "
-               "clock Nintendo uses) and the normal clock when docked. Anti-aliasing needs more of it.";
-    out.push_back(gpu);
-
-    Item mem{Kind::Setting, "Memory clock"};
-    mem.field_int = &Values::mem_khz;
-    mem.switch_only = true;
-    mem.choices = {{prefs::kClockStock, docked ? "Stock (1600 MHz)" : "Stock (1331.2 MHz)", ""},
-                   {1331200, "1331.2 MHz", "Slower memory: a lower frame rate in busy scenes."},
-                   {1600000, "1600 MHz", docked ? "" : "Above the normal handheld clock: more battery use."}};
-    mem.help = "1600 MHz is the docked memory clock; Nintendo also uses it in handheld mode.";
-    out.push_back(mem);
-
-    Item lb{Kind::Setting, "CPU boost while loading"};
-    lb.field_bool = &Values::loading_boost;
-    lb.switch_only = true;
-    lb.choices = {{1, "On", ""}, {0, "Off", "Loading screens and cars in the garage take longer."}};
-    lb.help = "While the game loads (loading screens, a car in the garage) the CPU runs at 1785 MHz, as official "
-              "Switch games do, then goes back to the clock above. Most of a load is CPU work.";
-    out.push_back(lb);
+    Item api{Kind::Setting, "Graphics API"};
+    api.field_int = &Values::graphics_api;
+    api.restart = true;
+    api.switch_only = true;
+    const bool dk_off = prefs::get().graphics_api == prefs::kApiDeko3d && prefs::get().deko3d_failed;
+    api.choices = {{prefs::kApiDeko3d, dk_off ? "deko3d  (OpenGL now)" : "deko3d",
+                    dk_off ? "A start on deko3d stopped early, or the GPU reported an error: OpenGL is used. Choose "
+                             "OpenGL, then deko3d again, to try deko3d at the next start."
+                           : ""},
+                   {prefs::kApiOpenGL, "OpenGL", "Mesa's driver, the port's API up to 0.3.2: more CPU work per frame."}};
+    api.help = "deko3d is the Switch's own graphics API: the game's drawing goes to the GPU without Mesa's driver in "
+               "between, which saves CPU time. If a start on it fails, the next uses OpenGL by itself. Hold ZL while "
+               "the port starts for OpenGL that time only. Running now: " +
+               platform::gl_info() + ".";
+    out.push_back(api);
 
     Item gt{Kind::Setting, "GL on its own core"};
     gt.field_bool = &Values::gl_thread;
@@ -201,142 +130,6 @@ void performance_items(std::vector<Item>& out, bool docked) {
     dm.help = "The translated game code reads and writes its memory directly instead of through a lookup "
               "table. Turn it off only if the game crashes.";
     out.push_back(dm);
-}
-
-void graphics_items(std::vector<Item>& out) {
-    Item api{Kind::Setting, "Graphics API"};
-    api.field_int = &Values::graphics_api;
-    api.restart = true;
-    api.switch_only = true;
-    const bool dk_off = prefs::get().graphics_api == prefs::kApiDeko3d && prefs::get().deko3d_failed;
-    api.choices = {{prefs::kApiDeko3d, dk_off ? "deko3d  (OpenGL now)" : "deko3d",
-                    dk_off ? "A start on deko3d stopped early, or the GPU reported an error: OpenGL is used. Choose "
-                             "OpenGL, then deko3d again, to try deko3d at the next start."
-                           : ""},
-                   {prefs::kApiOpenGL, "OpenGL", "Mesa's driver, the port's API up to 0.3.2: more CPU work per frame."}};
-    api.help = "deko3d is the Switch's own graphics API: the game's drawing goes to the GPU without Mesa's driver in "
-               "between, which saves CPU time. If a start on it fails, the next uses OpenGL by itself. Hold ZL while "
-               "the port starts for OpenGL that time only. Running now: " +
-               platform::gl_info() + ".";
-    out.push_back(api);
-
-    Item q{Kind::Setting, "Detail level"};
-    q.field_int = &Values::quality;
-    q.restart = true;
-    q.choices = {{prefs::kQualityHighest, "Highest", "Adds a speed-blur pass; needs the most CPU time and GL calls."},
-                 {prefs::kQualityHigh, "High", "Like Highest without the speed blur; about as much CPU time."},
-                 {prefs::kQualityMedium, "Medium", ""},
-                 {prefs::kQualityLow, "Low", ""}};
-    q.help = std::string("The game's own detail level, the one it gives phones by their speed. Medium and Low draw "
-                         "about a quarter fewer objects per frame, which saves CPU time. Running now: ") +
-             perf::tier_name(perf::startup_tier()) + ".";
-    out.push_back(q);
-
-    Item fx{Kind::Setting, "Phone effects"};
-    fx.field_int = &Values::effects;
-    fx.restart = true;
-    fx.choices = {{prefs::kEffectsGame, "Off", ""},
-                  {prefs::kEffectsHigh, "High-end phones", ""},
-                  {prefs::kEffectsHighest, "Top phones", "Adds detail level Highest's live car reflections and brake "
-                                                         "lights: about a quarter more CPU time per frame, like High."}};
-    fx.help = "Effects the game gives only fast phones: haze in the distance, wet shiny roads, reflections on cars, "
-              "smoke, engine echo in tunnels. Added to detail level Medium without detail level High's extra objects, "
-              "which are what cost CPU time.";
-    out.push_back(fx);
-
-    Item aa{Kind::Setting, "Anti-aliasing"};
-    aa.field_int = &Values::msaa;
-    aa.choices = {{0, "Off", ""},
-                  {2, "2x MSAA", "Costs GPU time; watch the frame rate (a higher GPU clock helps)."},
-                  {4, "4x MSAA", "Costs more GPU time, most of all docked; watch the frame rate."}};
-    aa.help = "Smoother edges on cars, roads and buildings. The game has this for phones but it was switched "
-              "off on Android; the port does it itself. No effect at detail level Highest, which draws the race "
-              "off-screen.";
-    out.push_back(aa);
-
-    Item af{Kind::Setting, "Anisotropic filtering"};
-    af.field_int = &Values::anisotropy;
-    af.choices = {{1, "Off", ""}, {2, "2x", ""}, {4, "4x", ""},
-                  {8, "8x", ""}, {16, "16x", "The most the GPU can do; a little more GPU time."}};
-    af.help = "Keeps textures sharp when seen at a slant: the road ahead, building walls, the track on the map. "
-              "Cheap for the GPU.";
-    out.push_back(af);
-
-    Item res{Kind::Setting, "3D resolution"};
-    res.field_int = &Values::scene_scale;
-    int ow, oh;
-    perf::output_size(ow, oh);  // the real screen (it changes when docking / undocking)
-    for (int pct : {100, 90, 80, 75, 67, 50}) {
-        res.choices.push_back({pct, fmt("%d%%  (%dx%d)", pct, (int)std::lround(ow * pct / 100.0),
-                                        (int)std::lround(oh * pct / 100.0)),
-                               pct <= 67 ? "Noticeably blurrier 3D scene." : ""});
-    }
-    res.help = "Resolution of the race scene. Lower = less work for the GPU; menus and the HUD stay sharp. "
-               "Works at detail level Highest, the level that draws the scene off-screen for its speed blur.";
-    out.push_back(res);
-
-    Item ov{Kind::Setting, "Frame-rate counter"};
-    ov.field_int = &Values::overlay;
-    ov.choices = {{prefs::kOverlayOff, "Off", ""}, {prefs::kOverlayFps, "FPS", ""}, {prefs::kOverlayFull, "Full", ""}};
-    ov.help = "Shows the frame rate in the top-left corner. Full adds frame times, clocks and resolution.";
-    out.push_back(ov);
-}
-
-void controls_items(std::vector<Item>& out) {
-    Item gy{Kind::Setting, "Tilt steering"};
-    gy.field_bool = &Values::gyro_steering;
-    gy.choices = {{0, "Off", ""}, {1, "On", ""}};
-    gy.help = "Steer by tilting the console (or the controller) like a steering wheel; the left stick still "
-              "steers and wins while it is pushed. Also in the game: Options > Controls > TILT TO STEER.";
-    out.push_back(gy);
-
-    Item ga{Kind::Setting, "Tilt for full lock"};
-    ga.field_float = &Values::gyro_max_angle;
-    for (int deg : {15, 20, 25, 30, 40, 50, 60})
-        ga.choices.push_back({deg, fmt("%d degrees", deg), deg <= 15 ? "Very sensitive: small hand movements steer." : ""});
-    ga.help = "How far to tilt for full steering lock. Smaller = more sensitive.";
-    out.push_back(ga);
-
-    Item gi{Kind::Setting, "Invert tilt"};
-    gi.field_bool = &Values::gyro_invert;
-    gi.choices = {{0, "Off", ""}, {1, "On", ""}};
-    gi.help = "Turn on if the car steers the wrong way when you tilt.";
-    out.push_back(gi);
-
-    Item vib{Kind::Setting, "Vibration"};
-    vib.field_int = &Values::vibration;
-    vib.choices = {{prefs::kVibrationOff, "Off", ""}, {prefs::kVibrationLow, "Low", ""},
-                   {prefs::kVibrationNormal, "Normal", ""}, {prefs::kVibrationStrong, "Strong", ""}};
-    vib.help = "The controller rumbles in races: crashes, takedowns, nitro. The Android game has no vibration; "
-               "the port takes it from the game's own camera shakes.";
-    out.push_back(vib);
-
-    Item snd{Kind::Setting, "Sound volume"};
-    snd.field_int = &Values::sound_volume;
-    for (int pct : {100, 90, 80, 70, 60, 50})
-        snd.choices.push_back({pct, std::to_string(pct) + "%",
-                               pct > 70 ? "Loud moments are cut off and crackle (more the higher)." : ""});
-    snd.help = "Volume of the game's sound mix. The game mixes so loud that loud moments (engines, crashes, "
-               "music) are cut off and crackle; a lower value leaves room for them. Turn the console's volume up "
-               "instead.";
-    out.push_back(snd);
-
-    Item mus{Kind::Setting, "Your songs"};
-    mus.field_int = &Values::custom_music;
-    mus.choices = {{custom_music::kMix, "With the game's", ""}, {custom_music::kOnly, "Only yours", ""},
-                   {custom_music::kOff, "Off", ""}};
-    mus.help = fmt("MP3 and FLAC files in the music folder beside the .nro play in the races, in the pause menu's "
-                   "song list (%d now). Takes effect at the next start.",
-                   custom_music::added());
-    out.push_back(mus);
-
-    Item ach{Kind::Setting, "Achievement notices"};
-    ach.field_bool = &Values::achievement_notices;
-    ach.choices = {{0, "Off", ""}, {1, "On", ""}};
-    ach.help = fmt("A notice at the top of the screen when one unlocks (%zu of %zu so far). The list: Options > "
-                   "ACHIEVEMENTS.",
-                   achievements::unlocked(), achievements::count());
-    out.push_back(ach);
 }
 
 std::string clock_line() {
@@ -394,106 +187,24 @@ void info_items(std::vector<Item>& out) {
     row("Session", fmt("%ld h %02ld min, %ld frames", secs / 3600, secs / 60 % 60, perf::frames_shown()));
 }
 
-// The in-game updater (0.4.0, game/update.h).
-void update_items(std::vector<Item>& out) {
-    const update::View v = update::view();
-    auto info = [&](const std::string& label, const std::string& value) {
-        Item it{Kind::Info, label};
-        it.value = value;
-        out.push_back(it);
-    };
-    info("This version", std::string(NFSMW_VERSION));
-    info("On GitHub", v.newest.empty() ? std::string("not checked yet")
-                      : v.state == update::State::UpToDate ? v.newest + "  (the newest)"
-                                                            : v.newest + (v.newest_title.empty() ? "" : "  " + v.newest_title));
-    if (!v.action.empty()) {
-        Item a{Kind::Action, v.action};
-        a.percent = v.percent;
-        a.help = v.status;
-        out.push_back(a);
-    }
-    if (!v.notes.empty() && (v.state == update::State::Available || v.state == update::State::Downloading ||
-                             v.state == update::State::Installed || v.state == update::State::UpToDate)) {
-        info("What's new", "");
-        for (size_t i = 0; i < v.notes.size() && i < 6; i++) {
-            Item n{Kind::Info, ""};
-            n.value = v.notes[i];
-            n.note = true;
-            out.push_back(n);
-        }
-    }
-}
-
 void build_items() {
     g_items.clear();
     switch (g_page) {
-    case kPerformance: performance_items(g_items, platform::is_docked()); break;
-    case kGraphics: graphics_items(g_items); break;
-    case kControls: controls_items(g_items); break;
+    case kSystem: system_items(g_items); break;
     case kInfo: info_items(g_items); break;
-    case kUpdates: update_items(g_items); break;
     }
-    if (g_page != kInfo && g_page != kUpdates) {
+    if (g_page == kSystem) {
         Item rs{Kind::Restore, "Restore recommended settings"};
-        rs.help = "Every setting on the PERFORMANCE and GRAPHICS pages, and the sound volume, back to the "
-                  "recommended values. Tilt steering stays as it is.";
+        rs.help = "The settings on this page back to the recommended values (GAME SETTINGS has its own).";
         g_items.push_back(rs);
     }
     Item cl{Kind::Close, "Close"};
-    cl.help = g_page == kInfo      ? "Live figures; the system's are read once a second."
-              : g_page == kUpdates ? update::view().status
-                                   : "Settings are saved as you change them (settings.ini, next to the .nro).";
+    cl.help = g_page == kInfo ? "Live figures; the system's are read once a second."
+                              : "Settings are saved as you change them (settings.ini, next to the .nro).";
     g_items.push_back(cl);
 }
 
-int get_value(const Item& it) {
-    auto& v = prefs::get();
-    if (it.field_int) return v.*it.field_int;
-    if (it.field_bool) return (v.*it.field_bool) ? 1 : 0;
-    if (it.field_float) return (int)std::lround(v.*it.field_float);
-    return 0;
-}
-
-int current_index(const Item& it) {
-    int v = get_value(it);
-    for (size_t i = 0; i < it.choices.size(); i++)
-        if (it.choices[i].value == v) return (int)i;
-    return -1;  // a value typed into settings.ini by hand
-}
-
-void changed(const Item& it) {
-    prefs::save();
-    if (it.field_bool == &Values::gyro_steering || it.field_float == &Values::gyro_max_angle ||
-        it.field_bool == &Values::gyro_invert)
-        motion::reset();
-    if (!it.restart) perf::apply();
-    if (it.field_int == &Values::vibration) rumble::test_pulse();  // feel the new strength
-}
-
-void set_index(Item& it, int idx) {
-    if (it.choices.empty()) return;
-    idx = std::clamp(idx, 0, (int)it.choices.size() - 1);
-    int v = it.choices[idx].value;
-    auto& vals = prefs::get();
-    // choosing deko3d again (from "deko3d (OpenGL now)" via OpenGL, or by hand) gives it another try
-    if (it.field_int == &Values::graphics_api && vals.graphics_api != v) vals.deko3d_failed = false;
-    if (it.field_int) vals.*it.field_int = v;
-    if (it.field_bool) vals.*it.field_bool = v != 0;
-    if (it.field_float) vals.*it.field_float = (float)v;
-    LOGI("debug menu: %s = %s", it.label.c_str(), it.choices[idx].text.c_str());
-    changed(it);
-}
-
-void step(Item& it, int dir, bool wrap) {
-    if (it.kind != Kind::Setting || it.choices.empty()) return;
-    int n = (int)it.choices.size();
-    int i = current_index(it);
-    if (i < 0) i = dir > 0 ? -1 : n;
-    int j = i + dir;
-    if (wrap) j = (j % n + n) % n;
-    else j = std::clamp(j, 0, n - 1);
-    if (j != i) set_index(it, j);
-}
+void step(Item& it, int dir, bool wrap) { setting::step(it, dir, wrap, kMenu); }
 
 void flash(const std::string& s) {
     g_flash = s;
@@ -516,62 +227,28 @@ void activate(Item& it) {
     case Kind::Restore: {
         auto& v = prefs::get();
         Values d = prefs::defaults();
-        // Performance, graphics and sound; tilt steering stays as it is.
-        v.fps_limit = d.fps_limit;
-        v.vsync = d.vsync;
-        v.scene_scale = d.scene_scale;
-        v.quality = d.quality;
-        v.cpu_khz = d.cpu_khz;
-        v.gpu_khz = d.gpu_khz;
-        v.mem_khz = d.mem_khz;
-        v.loading_boost = d.loading_boost;
-        v.anisotropy = d.anisotropy;
-        v.msaa = d.msaa;
-        v.effects = d.effects;
-        v.overlay = d.overlay;
-        v.sound_volume = d.sound_volume;
+        // This page's settings (GAME SETTINGS restores its own).
         v.gl_thread = d.gl_thread;
         v.direct_memory = d.direct_memory;
         v.graphics_api = d.graphics_api;  // deko3d_failed stays: a console where deko3d failed keeps OpenGL
         prefs::save();
-        perf::apply();
         LOGI("debug menu: recommended settings restored");
         flash("Recommended settings restored.");
         break;
     }
     case Kind::Close: close(); break;
-    case Kind::Action:
-        update::act();
-        build_items();
+    case Kind::Link:  // GAME SETTINGS, over the game
+        close();
+        port_menu::open(port_menu::Page::Settings);
         break;
+    case Kind::Action: break;
     }
 }
 
-// Word-wrap for the help text.
-std::vector<std::string> wrap(const std::string& s, float px, float width) {
-    std::vector<std::string> lines;
-    std::string cur;
-    size_t i = 0;
-    while (i < s.size()) {
-        size_t j = s.find(' ', i);
-        if (j == std::string::npos) j = s.size();
-        std::string word = s.substr(i, j - i);
-        std::string trial = cur.empty() ? word : cur + " " + word;
-        if (!cur.empty() && overlay::text_width(trial, px) > width) {
-            lines.push_back(cur);
-            cur = word;
-        } else {
-            cur = trial;
-        }
-        i = j + 1;
-    }
-    if (!cur.empty()) lines.push_back(cur);
-    return lines;
-}
+std::vector<std::string> wrap(const std::string& s, float px, float width) { return setting::wrap(s, px, width); }
 
 bool restart_pending() {
-    return prefs::get().quality != prefs::at_startup().quality || prefs::get().effects != prefs::at_startup().effects ||
-           prefs::get().gl_thread != prefs::at_startup().gl_thread ||
+    return prefs::get().gl_thread != prefs::at_startup().gl_thread ||
            prefs::get().graphics_api != prefs::at_startup().graphics_api ||
            prefs::get().deko3d_failed != prefs::at_startup().deko3d_failed ||
            prefs::get().direct_memory != prefs::at_startup().direct_memory;
@@ -582,16 +259,9 @@ int max_rows() {
     static int n = 0;
     if (n) return n;
     std::vector<Item> v;
-    performance_items(v, false);
-    n = std::max<int>(n, (int)v.size() + 2);
-    v.clear();
-    graphics_items(v);
-    n = std::max<int>(n, (int)v.size() + 2);
-    v.clear();
-    controls_items(v);
-    n = std::max<int>(n, (int)v.size() + 2);
-    n = std::max(n, 11 + 1);  // information: 11 rows and Close
-    n = std::max(n, 3 + 7 + 1);  // updates: version, GitHub, action, What's new and 6 lines, Close
+    system_items(v);
+    n = std::max<int>(n, (int)v.size() + 2);  // and Restore, Close
+    n = std::max(n, 11 + 1);                  // information: 11 rows and Close
     return n;
 }
 }  // namespace
@@ -630,7 +300,7 @@ void update(const InputState& s, const InputState& prev) {
     }
     if (pressed(platform::BTN_L)) go_page(g_page - 1);
     if (pressed(platform::BTN_R)) go_page(g_page + 1);
-    if (g_page == kInfo || g_page == kUpdates) build_items();  // live figures, the update's progress
+    if (g_page == kInfo) build_items();  // live figures
     const float t = 0.6f;
     bool dir[4] = {
         (s.buttons & platform::BTN_UP) || s.ly < -t,
@@ -758,7 +428,7 @@ void draw(int W, int H) {
             y += row_h;
             continue;
         }
-        if (it.kind == Kind::Action) {
+        if (it.kind == Kind::Action || it.kind == Kind::Link) {
             text(label_x, base, 19 * u, it.label, sel ? white : bright_red);
             if (it.percent >= 0) {  // the download's progress
                 const float bx0 = value_mid - value_half, bx1 = value_mid + value_half, by0 = ry0 + 10 * u, by1 = ry1 - 9 * u;
@@ -777,15 +447,8 @@ void draw(int W, int H) {
             text(label_x + text_width(it.label, 19 * u) + 10 * u, base, 13 * u, "SWITCH ONLY", gray);
         }
         if (it.kind == Kind::Setting) {
-            int idx = current_index(it);
-            std::string v;
-            if (idx >= 0) v = it.choices[idx].text;
-            else if (it.field_int == &Values::scene_scale) v = std::to_string(get_value(it)) + "%";
-            else if (it.field_float) v = std::to_string(get_value(it)) + " degrees";
-            else v = it.field_int && (it.field_int == &Values::cpu_khz || it.field_int == &Values::gpu_khz ||
-                                     it.field_int == &Values::mem_khz)
-                         ? mhz_text(get_value(it))
-                         : std::to_string(get_value(it));
+            int idx = setting::current_index(it);
+            const std::string v = setting::value_text(it, "degrees");
             Color vc = (it.switch_only && !clocks) ? gray : white;
             text(value_mid, base, 19 * u, v, vc, Align::Center);
             if (sel) {
@@ -814,17 +477,10 @@ void draw(int W, int H) {
     }
     for (auto& l : wrap(help_text, help_px, help_w)) help.push_back({l, dim_text});
     if (cur.kind == Kind::Setting) {
-        int idx = current_index(cur);
+        int idx = setting::current_index(cur);
         if (idx >= 0 && !cur.choices[idx].note.empty())
             for (auto& l : wrap(cur.choices[idx].note, help_px, help_w)) help.push_back({l, orange});
         if (cur.switch_only && !clocks) help.push_back({"Only has an effect on the Switch.", gray});
-        if (cur.field_int == &Values::scene_scale && perf::startup_tier() != prefs::kQualityHighest)
-            help.push_back({"No effect at the detail level the game is running now.", gray});
-        if (cur.field_int == &Values::effects && perf::startup_tier() != prefs::kQualityMedium &&
-            !(perf::startup_tier() == prefs::kQualityHigh && prefs::get().effects == prefs::kEffectsHighest))
-            help.push_back({"Has an effect at detail level Medium (Top phones: also at High).", gray});
-        if (cur.field_int == &Values::msaa && prefs::get().msaa > 1 && hle::gl_msaa_samples() == 0)
-            help.push_back({"Not available with this GPU driver.", orange});
     }
     if (now_ms() < g_flash_until) help.push_back({g_flash, white});
     else if (restart_pending())

@@ -1,4 +1,4 @@
-// The in-game updater (0.4.0): the debug menu's UPDATES page (ZL + ZR + Minus).
+// The in-game updater (0.4.0): GAME SETTINGS > UPDATES (game/settings_page.h).
 //
 //  1. "Check for updates" asks GitHub for the port's releases
 //     (api.github.com/repos/SantiBros/NFSMostWanted2012-Android-Switch/releases)

@@ -9,6 +9,7 @@
 #include <mutex>
 
 #include "core/common.h"
+#include "game/lang.h"
 #include "game/paths.h"
 #include "game/update_core.h"
 #include "platform/thread.h"
@@ -53,6 +54,9 @@ void Set(State s, const std::string& action, const std::string& status, int perc
     g_view.percent = percent;
 }
 
+// English, or Spanish when the game is in Spanish (GAME SETTINGS > UPDATES).
+std::string T(const char* en, const char* es) { return lang::spanish() ? es : en; }
+
 std::string Mb(uint64_t bytes) {
     char b[32];
     std::snprintf(b, sizeof b, "%.1f MB", bytes / 1048576.0);
@@ -77,14 +81,14 @@ public:
         hints.ai_family = AF_INET;
         hints.ai_socktype = SOCK_STREAM;
         if (getaddrinfo(host.c_str(), "443", &hints, &res) || !res) {
-            error = "could not find " + host + " (is the Switch online?)";
+            error = T("could not find ", "no se encontr\xC3\xB3 ") + host + T(" (is the Switch online?)", " (\xC2\xBF""est\xC3\xA1 la Switch conectada?)");
             return false;
         }
         fd_ = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
         const bool connected = fd_ >= 0 && connect(fd_, res->ai_addr, res->ai_addrlen) == 0;
         freeaddrinfo(res);
         if (!connected) {
-            error = "could not connect to " + host;
+            error = T("could not connect to ", "no se pudo conectar con ") + host;
             return false;
         }
         Result rc = sslCreateContext(&ctx_, SslVersion_Auto);
@@ -94,18 +98,18 @@ public:
             conn_ok_ = R_SUCCEEDED(rc);
         }
         if (!conn_ok_) {
-            error = "the Switch's TLS could not start (" + std::to_string(R_DESCRIPTION(rc)) + ")";
+            error = T("the Switch's TLS could not start (", "el TLS de la Switch no pudo arrancar (") + std::to_string(R_DESCRIPTION(rc)) + ")";
             return false;
         }
         ssl_fd_ = socketSslConnectionSetSocketDescriptor(&conn_, fd_);
         if (ssl_fd_ < 0 && errno != ENOENT) {
-            error = "the Switch's TLS could not take the connection";
+            error = T("the Switch's TLS could not take the connection", "el TLS de la Switch no pudo tomar la conexi\xC3\xB3n");
             return false;
         }
         rc = sslConnectionSetHostName(&conn_, host.c_str(), uint32_t(host.size()));
         if (R_SUCCEEDED(rc)) rc = sslConnectionDoHandshake(&conn_, nullptr, nullptr, nullptr, 0);
         if (R_FAILED(rc)) {
-            error = "no secure connection to " + host + " (" + std::to_string(R_MODULE(rc)) + "-" +
+            error = T("no secure connection to ", "no hay conexi\xC3\xB3n segura con ") + host + " (" + std::to_string(R_MODULE(rc)) + "-" +
                     std::to_string(R_DESCRIPTION(rc)) + "): is the console's date right?";
             return false;
         }
@@ -153,13 +157,13 @@ struct Net {
         NifmInternetConnectionStatus status = NifmInternetConnectionStatus(0);
         if (!nifm || R_FAILED(nifmGetInternetConnectionStatus(&type, &strength, &status)) ||
             status != NifmInternetConnectionStatus_Connected) {
-            error = "The Switch is not connected to the internet.";
+            error = T("The Switch is not connected to the internet.", "La Switch no est\xC3\xA1 conectada a internet.");
             return;
         }
         sockets = R_SUCCEEDED(socketInitializeDefault());
         ssl = sockets && R_SUCCEEDED(sslInitialize(3));
         if (!ssl) {
-            error = "The Switch's network could not start here.";
+            error = T("The Switch's network could not start here.", "La red de la Switch no pudo arrancar aqu\xC3\xAD.");
             return;
         }
         ok = true;
@@ -211,10 +215,11 @@ std::string ReleasesUrl() {
 }
 
 void Check() {
-    Set(State::Checking, "Checking...", "Asking GitHub for the newest release of the port.");
+    Set(State::Checking, T("Checking...", "Comprobando..."),
+        T("Asking GitHub for the newest release of the port.", "Preguntando a GitHub por la versi\xC3\xB3n m\xC3\xA1s reciente del port."));
     Net net;
     if (!net.ok) {
-        Set(State::Failed, "Check again", net.error);
+        Set(State::Failed, T("Check again", "Comprobar otra vez"), net.error);
         return;
     }
     std::string json, error;
@@ -227,7 +232,7 @@ void Check() {
     Release r;
     if (!got || !NewestRelease(json, r, error)) {
         LOGW("update: the check failed: %s", error.c_str());
-        Set(State::Failed, "Check again", "GitHub could not be asked: " + error + ".");
+        Set(State::Failed, T("Check again", "Comprobar otra vez"), T("GitHub could not be asked: ", "No se pudo consultar GitHub: ") + error + ".");
         return;
     }
     LOGI("update: the newest release is %s (%s, %llu bytes, SHA-256 %s), this is %s", r.version.c_str(), r.tag.c_str(),
@@ -240,12 +245,16 @@ void Check() {
         g_view.notes = PlainLines(WhatsNew(r.notes), 78, 7);
     }
     if (CompareVersions(r.version, NFSMW_VERSION) <= 0) {
-        Set(State::UpToDate, "Check again", "This is the newest version (" + std::string(NFSMW_VERSION) + ").");
+        Set(State::UpToDate, T("Check again", "Comprobar otra vez"),
+            T("This is the newest version (", "Esta es la versi\xC3\xB3n m\xC3\xA1s reciente (") + std::string(NFSMW_VERSION) + ").");
         return;
     }
-    Set(State::Available, "Download and install " + r.version,
-        "Version " + r.version + " is out (" + Mb(r.size) + "). A downloads it from its GitHub release and installs "
-        "it; your progress, saves and settings stay as they are.");
+    Set(State::Available, T("Download and install ", "Descargar e instalar ") + r.version,
+        T("Version ", "Ya est\xC3\xA1 la versi\xC3\xB3n ") + r.version + T(" is out (", " (") + Mb(r.size) +
+            T("). A downloads it from its GitHub release and installs it; your progress, saves and settings stay as "
+              "they are.",
+              "). A la descarga de su versi\xC3\xB3n en GitHub y la instala; tu progreso, tus partidas y tus ajustes se "
+              "quedan como est\xC3\xA1n."));
 }
 
 void Install() {
@@ -254,17 +263,18 @@ void Install() {
         std::lock_guard<std::mutex> lock(g_lock);
         r = g_found;
     }
-    const std::string what = "Downloading " + r.version + " (" + Mb(r.size) + ") from GitHub.";
-    Set(State::Downloading, "Downloading...", what, 0);
+    const std::string what = T("Downloading ", "Descargando ") + r.version + " (" + Mb(r.size) + T(") from GitHub.", ") de GitHub.");
+    Set(State::Downloading, T("Downloading...", "Descargando..."), what, 0);
     Net net;
     if (!net.ok) {
-        Set(State::Available, "Download and install " + r.version, net.error);
+        Set(State::Available, T("Download and install ", "Descargar e instalar ") + r.version, net.error);
         return;
     }
     const std::string next = g_nro + ".new", old = g_nro + ".old";
     FILE* f = std::fopen(next.c_str(), "wb");
     if (!f) {
-        Set(State::Failed, "Check again", "The SD card could not take the new .nro (" + paths::display(next) + ").");
+        Set(State::Failed, T("Check again", "Comprobar otra vez"),
+            T("The SD card could not take the new .nro (", "La tarjeta SD no pudo guardar el nuevo .nro (") + paths::display(next) + ").");
         return;
     }
     static char buffer[1 << 16];
@@ -277,13 +287,13 @@ void Install() {
     bool ok = Get(Connect, r.url, {kUserAgent, "Accept: application/octet-stream"},
                   [&](const uint8_t* p, size_t n) {
                       if (written + n > r.size) {
-                          error = "the file is bigger than GitHub said";
+                          error = T("the file is bigger than GitHub said", "el archivo es m\xC3\xA1s grande de lo que dijo GitHub");
                           return false;
                       }
                       sha.Update(p, n);
                       write_ok = std::fwrite(p, 1, n, f) == n;
                       written += n;
-                      if (!write_ok) error = "the SD card could not take the new .nro (is it full?)";
+                      if (!write_ok) error = T("the SD card could not take the new .nro (is it full?)", "la tarjeta SD no pudo guardar el nuevo .nro (\xC2\xBF""est\xC3\xA1 llena?)");
                       return write_ok;
                   },
                   [&](uint64_t got, int64_t total) {
@@ -291,23 +301,23 @@ void Install() {
                       const int pct = whole ? int(got * 100 / whole) : -1;
                       if (pct == shown) return;
                       shown = pct;
-                      Set(State::Downloading, "Downloading " + std::to_string(pct) + "%", what, pct);
+                      Set(State::Downloading, T("Downloading ", "Descargando ") + std::to_string(pct) + "%", what, pct);
                   },
                   error);
     if (std::fclose(f) != 0 && ok) {
         ok = false;
-        error = "the SD card could not take the new .nro (is it full?)";
+        error = T("the SD card could not take the new .nro (is it full?)", "la tarjeta SD no pudo guardar el nuevo .nro (\xC2\xBF""est\xC3\xA1 llena?)");
     }
     // the checks: the whole file, its SHA-256, a .nro of this port and of this version
     if (ok && written != r.size) {
         ok = false;
-        error = "the download stopped at " + Mb(written) + " of " + Mb(r.size);
+        error = T("the download stopped at ", "la descarga se detuvo en ") + Mb(written) + T(" of ", " de ") + Mb(r.size);
     }
     if (ok) {
         const std::string digest = sha.HexDigest();
         if (!r.sha256.empty() && digest != r.sha256) {
             ok = false;
-            error = "the file is not the one the release lists (its SHA-256 differs)";
+            error = T("the file is not the one the release lists (its SHA-256 differs)", "el archivo no es el que indica la versi\xC3\xB3n (su SHA-256 es otro)");
         } else if (r.sha256.empty()) {
             LOGW("update: GitHub gave no SHA-256 for %s: checked by its size and contents only (SHA-256 %s)",
                  r.version.c_str(), digest.c_str());
@@ -317,28 +327,35 @@ void Install() {
     if (!ok) {
         std::remove(next.c_str());
         LOGW("update: %s not installed: %s", r.version.c_str(), error.c_str());
-        Set(State::Failed, "Check again", "The update stopped: " + error + ". Nothing was changed.");
+        Set(State::Failed, T("Check again", "Comprobar otra vez"),
+            T("The update stopped: ", "La actualizaci\xC3\xB3n se detuvo: ") + error + T(". Nothing was changed.", ". No se cambi\xC3\xB3 nada."));
         return;
     }
     // This .nro becomes .nro.old, the new one takes its name; put back if a rename fails.
     std::remove(old.c_str());
     if (std::rename(g_nro.c_str(), old.c_str()) != 0) {
         std::remove(next.c_str());
-        Set(State::Failed, "Check again", "The running .nro could not be renamed. Nothing was changed.");
+        Set(State::Failed, T("Check again", "Comprobar otra vez"),
+            T("The running .nro could not be renamed. Nothing was changed.", "No se pudo renombrar el .nro en uso. No se cambi\xC3\xB3 nada."));
         return;
     }
     if (std::rename(next.c_str(), g_nro.c_str()) != 0) {
         std::rename(old.c_str(), g_nro.c_str());
         std::remove(next.c_str());
-        Set(State::Failed, "Check again", "The new .nro could not take the old one's place. Nothing was changed.");
+        Set(State::Failed, T("Check again", "Comprobar otra vez"),
+            T("The new .nro could not take the old one's place. Nothing was changed.",
+              "El nuevo .nro no pudo ocupar el lugar del anterior. No se cambi\xC3\xB3 nada."));
         return;
     }
     LOGI("update: %s installed as %s (%llu bytes, SHA-256 checked%s); the old version kept as %s", r.version.c_str(),
          paths::display(g_nro).c_str(), (unsigned long long)written, r.sha256.empty() ? " against nothing" : "",
          paths::display(old).c_str());
-    Set(State::Installed, "Restart with " + r.version,
-        r.version + " is installed. A closes the game and starts the new version: anything since the game last "
-                    "saved is lost, as when you quit. The old version is kept as " +
+    Set(State::Installed, T("Restart with ", "Reiniciar con ") + r.version,
+        r.version +
+            T(" is installed. A closes the game and starts the new version: anything since the game last saved is "
+              "lost, as when you quit. The old version is kept as ",
+              " est\xC3\xA1 instalada. A cierra el juego y abre la nueva versi\xC3\xB3n: lo que no se haya guardado se pierde, "
+              "como al salir. La versi\xC3\xB3n anterior se guarda como ") +
             paths::display(old) + ".");
 }
 
@@ -354,7 +371,7 @@ void Run(void (*job)()) {
         512 << 10, -1);
     if (!g_worker) {
         g_busy = false;
-        Set(State::Failed, "Check again", "The update could not start a thread.");
+        Set(State::Failed, T("Check again", "Comprobar otra vez"), T("The update could not start a thread.", "La actualizaci\xC3\xB3n no pudo crear un hilo."));
     }
 }
 
@@ -363,18 +380,24 @@ void Run(void (*job)()) {
 void init() {
     g_nro = paths::self_nro();
     if (!Available()) {
-        Set(State::Off, "", "Updates are checked on the Switch.");
+        Set(State::Off, "", T("Updates are checked on the Switch.", "Las actualizaciones se comprueban en la Switch."));
         return;
     }
     if (g_nro.size() < 4 || g_nro.compare(g_nro.size() - 4, 4, ".nro")) {
-        Set(State::Off, "", "The port was not started from its .nro (the Homebrew Menu passes it), so it cannot "
-                            "replace it. Update by copying the new release onto the SD card.");
+        Set(State::Off, "",
+            T("The port was not started from its .nro (the Homebrew Menu passes it), so it cannot replace it. Update by "
+              "copying the new release onto the SD card.",
+              "El port no se abri\xC3\xB3 desde su .nro (el Homebrew Menu lo indica), as\xC3\xAD que no puede reemplazarlo. "
+              "Actualiza copiando la nueva versi\xC3\xB3n en la tarjeta SD."));
         return;
     }
     // what an earlier download left behind when the console was turned off during it
     std::remove((g_nro + ".new").c_str());
-    Set(State::Idle, "Check for updates", "Asks GitHub whether a newer version of the port is out (the console must be "
-                                          "online). Nothing is downloaded until you say so.");
+    Set(State::Idle, T("Check for updates", "Buscar actualizaciones"),
+        T("Asks GitHub whether a newer version of the port is out (the console must be online). Nothing is downloaded "
+          "until you say so.",
+          "Pregunta a GitHub si hay una versi\xC3\xB3n m\xC3\xA1s nueva del port (la consola debe estar conectada). No se "
+          "descarga nada hasta que t\xC3\xBA lo digas."));
 }
 
 View view() {

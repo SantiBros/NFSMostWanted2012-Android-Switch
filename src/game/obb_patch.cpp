@@ -97,6 +97,24 @@ const char* states_text(const std::string& lang) {
     return "SAVE STATES";
 }
 
+// The Options screen's USAGE SHARING button (EA's usage statistics, sent
+// online: the port is offline) opens the port's GAME SETTINGS instead (0.4.0,
+// game/settings_page.h).
+const char* settings_text(const std::string& lang) {
+    if (lang == "FRE_FR") return "PARAM\xC3\x88TRES DU JEU";
+    if (lang == "GER_DE") return "SPIELEINSTELLUNGEN";
+    if (lang == "ITA_IT") return "IMPOSTAZIONI DI GIOCO";
+    if (lang == "SPA_ES") return "AJUSTES DEL JUEGO";
+    if (lang == "POR_BR") return "CONFIGURA\xC3\x87\xC3\x95""ES DO JOGO";
+    if (lang == "DUT_NL") return "SPELINSTELLINGEN";
+    if (lang == "RUS_RU")  // НАСТРОЙКИ ИГРЫ
+        return "\xD0\x9D\xD0\x90\xD0\xA1\xD0\xA2\xD0\xA0\xD0\x9E\xD0\x99\xD0\x9A\xD0\x98 \xD0\x98\xD0\x93\xD0\xA0\xD0\xAB";
+    if (lang == "JPN_JP") return "\xE3\x82\xB2\xE3\x83\xBC\xE3\x83\xA0\xE8\xA8\xAD\xE5\xAE\x9A";  // ゲーム設定
+    if (lang == "KOR_KR") return "\xEA\xB2\x8C\xEC\x9E\x84 \xEC\x84\xA4\xEC\xA0\x95";  // 게임 설정
+    if (lang == "CHS_CN") return "\xE6\xB8\xB8\xE6\x88\x8F\xE8\xAE\xBE\xE7\xBD\xAE";  // 游戏设置
+    return "GAME SETTINGS";
+}
+
 // The new text for a string pair, or the old one.
 std::string new_text(const std::string& key, const std::string& value, const std::string& lang) {
     // The button shows UI_MORE_GAMES in capitals; OPTIONS_BUTTON_MOREGAMES too,
@@ -104,6 +122,7 @@ std::string new_text(const std::string& key, const std::string& value, const std
     if (key == "OPTIONS_BUTTON_MOREGAMES") return achievements_text(lang, true);
     if (key == "UI_MORE_GAMES") return achievements_text(lang, false);
     if (key == "PAUSE_BUTTON_HELP") return states_text(lang);
+    if (key == "OPTIONS_BUTTON_USAGESHARING") return settings_text(lang);
     // The button labels of the controls pages.
     if (key == "UI_MOGA_START") return "+";
     if (key == "UI_MOGA_SELECT") return "-";
@@ -650,7 +669,7 @@ hle::filecache::Tail build_tail(const std::string& path) {
         wr32(eocd, 12, (u32)cd.size());
         wr32(eocd, 16, (u32)at);
         tail.push_back({cd + eocd});
-        LOGI("OBB: %d string tables with %d texts changed for the Switch (MOGA -> Switch, ACHIEVEMENTS), controller "
+        LOGI("OBB: %d string tables with %d texts changed for the Switch (MOGA -> Switch, ACHIEVEMENTS, GAME SETTINGS), controller "
              "pages' layout %s, %d of the player's songs in the race playlist, %zu KiB added in memory, %.0f ms "
              "(songs %.0f ms)",
              tables, texts, layout_lines ? "changed" : "left as it is", songs_added,

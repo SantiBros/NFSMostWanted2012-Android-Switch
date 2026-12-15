@@ -534,6 +534,26 @@ void pump() {
     platform::InputState s = raw;  // what the game gets to see
     s.buttons &= ~swallow;
 
+    // The GAME SETTINGS sign on the game's own SETTINGS page (0.4.0,
+    // game/port_menu.h): X, or a tap let go on it, opens the port's GAME
+    // SETTINGS page. Neither reaches the game while the sign is there.
+    static bool sign_touch = false;
+    if (game::port_menu::sign_shown()) {
+        if ((raw.buttons & platform::BTN_X) && !(raw_prev.buttons & platform::BTN_X))
+            game::port_menu::open(game::port_menu::Page::Settings);
+        s.buttons &= ~platform::BTN_X;
+    }
+    if (raw.touch && !raw_prev.touch) sign_touch = game::port_menu::sign_hit(raw.touch_x, raw.touch_y);
+    game::port_menu::sign_pressed(sign_touch && raw.touch && game::port_menu::sign_hit(raw.touch_x, raw.touch_y));
+    if (sign_touch) {
+        s.touch = false;
+        if (!raw.touch) {
+            if (game::port_menu::sign_hit(raw_prev.touch_x, raw_prev.touch_y))
+                game::port_menu::open(game::port_menu::Page::Settings);
+            sign_touch = false;
+        }
+    }
+
     // A touch on the TILT TO STEER tile toggles gyro steering (on release
     // inside the tile) and is kept from the game.
     static bool tilt_touch = false;

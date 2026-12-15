@@ -126,7 +126,7 @@ void save() {
                  "# Set to on if the car steers the wrong way.\n"
                  "gyro_invert=%s\n"
                  "\n"
-                 "# Performance. These are also in the debug menu: hold ZL + ZR and press Minus.\n"
+                 "# Performance. These are also in the game: Options > GAME SETTINGS.\n"
                  "# Frame rate limit: 30, 60 or off. The game is made for 30.\n"
                  "fps_limit=%s\n"
                  "# Wait for the screen refresh before showing a frame (no tearing).\n"

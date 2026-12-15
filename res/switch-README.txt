@@ -53,12 +53,16 @@ FEATURES
     port uses OpenGL by itself (see GRAPHICS API below).
   * CPU clock "Auto": the console's own 1020 MHz while that holds 30 FPS,
     one step higher only while the game needs it, then back down.
-  * Updates from inside the game: debug menu, UPDATES page (see UPDATING).
-  * Debug menu (ZL + ZR + Minus), five pages: performance (clocks, CPU boost
-    while loading), graphics (graphics API, detail level, anti-aliasing,
-    anisotropic filtering), controls & sound (tilt steering, vibration,
-    volume, your songs, achievement notices), live information (frame rate,
-    temperatures, battery, loading times) and updates.
+  * GAME SETTINGS, in the game's own menus (Options -> GAME SETTINGS, or X on
+    the game's SETTINGS page, also from the pause menu), four categories:
+    graphics (detail level, phone effects, 3D resolution, anti-aliasing,
+    anisotropic filtering), performance (frame-rate limit, VSync, clocks, CPU
+    boost while loading, frame-rate counter), controls & sound (tilt
+    steering, vibration, volume, your songs, achievement notices) and updates.
+  * Updates from inside the game: GAME SETTINGS, UPDATES (see UPDATING).
+  * Debug menu (ZL + ZR + Minus) for the technical side: the graphics API, GL
+    on its own core, direct memory access, and live information (frame rate,
+    clocks, temperatures, battery, loading times).
   * Online services are blocked: the game runs fully offline. The port goes
     online only when you ask it to check for an update.
   * Your progress is kept in save/ and survives updates of the port.
@@ -184,10 +188,15 @@ Gyro steering: in the game, Options > Controls > TILT TO STEER (also in the
 pause menu under Controls). Hold the console level to drive straight; about
 30 degrees of tilt is full lock. The buttons work as above.
 
-Debug menu: hold ZL + ZR and press Minus. L / R (or a tap on a tab) switch
-between its pages (PERFORMANCE, GRAPHICS, CONTROLS & SOUND, INFORMATION,
-UPDATES), Up/Down picks a setting, Left/Right or A changes it, B closes it.
-Changes are saved at once in settings.ini.
+GAME SETTINGS: in the game, Options > GAME SETTINGS, or X on the game's own
+SETTINGS page (in a race: pause > SETTINGS > X). L / R (or a tap on a tab)
+switch between its categories (GRAPHICS, PERFORMANCE, CONTROLS & SOUND,
+UPDATES), Up/Down picks a setting, Left/Right or A changes it, B goes back.
+Changes are saved at once in settings.ini; NEXT START marks the ones that
+apply when the game starts again. In Spanish when the game is in Spanish.
+
+Debug menu: hold ZL + ZR and press Minus. Two pages: SYSTEM (the graphics API,
+GL on its own core, direct memory access) and INFORMATION (live figures).
 
 
 GRAPHICS API
@@ -198,7 +207,7 @@ on every frame. OpenGL (Mesa, what the port used up to 0.3.2) is the backup:
   * If deko3d does not start, that start uses OpenGL.
   * If a start on deko3d stops before the game has drawn for half a minute (a
     crash, a freeze, or closed from HOME), the next start uses OpenGL, and
-    keeps to it until you choose deko3d again in the debug menu (GRAPHICS,
+    keeps to it until you choose deko3d again in the debug menu (SYSTEM,
     Graphics API: choose OpenGL, then deko3d).
   * If deko3d reports a GPU error, the port says so and closes; the next
     start uses OpenGL.
@@ -211,7 +220,7 @@ first races); they are kept in cache/deko3d.cache for the next starts.
 UPDATING
 --------
 From inside the game (0.4.0 and later; the console must be online):
-  1. Open the debug menu (ZL + ZR + Minus) and go to UPDATES (L / R).
+  1. Open Options > GAME SETTINGS and go to UPDATES (L / R).
   2. "Check for updates" (A) asks GitHub for the newest release. A newer one
      shows its version, its size and what is new.
   3. "Download and install" (A) downloads the new .nro from the release, with
@@ -272,7 +281,7 @@ TROUBLESHOOTING
 
   The game crashes, the screen stays black, or the picture looks wrong
       Start the port while holding ZL: it then draws with OpenGL instead of
-      deko3d. If that helps, choose OpenGL in the debug menu (GRAPHICS,
+      deko3d. If that helps, choose OpenGL in the debug menu (SYSTEM,
       Graphics API) and please report it with the logs. Otherwise, in
       settings.ini, try  direct_memory=off  and then  gl_thread=off
       (one at a time; each takes effect at the next start).
@@ -283,7 +292,8 @@ TROUBLESHOOTING
       again later, or copy the new release zip onto the SD card by hand.
 
   Low frame rate
-      Turn on the counter in the debug menu (Frame-rate counter: full).
+      Turn on the counter in GAME SETTINGS, PERFORMANCE (Frame-rate
+      counter: Full).
       logs/log.txt gets a "perf:" line every 10 seconds that ends by naming
       what holds the frame rate back (game code, graphics driver or GPU), and
       a "CPU clock auto" line whenever Auto changes the CPU clock. With the
@@ -303,7 +313,7 @@ TROUBLESHOOTING
       has a line "thread ... finished after ..." for each loading screen.
 
   The sound crackles
-      Lower the Sound volume in the debug menu (70% is the default; 100% is
+      Lower the Sound volume in GAME SETTINGS (70% is the default; 100% is
       the game's full mix, which crackles at loud moments). If the sound
       breaks up instead, the log counts the "dropouts": please send it.
 
@@ -322,8 +332,8 @@ WHAT'S NEW
   * Achievements: 37 of the port's own, with their own icons, from the
     opening race to ten hours of play. Options -> ACHIEVEMENTS (where MORE
     GAMES was): all, unlocked or locked (L/R), each with its progress or the
-    day it was unlocked. A notice drops in when one unlocks (debug menu,
-    CONTROLS & SOUND, "Achievement notices"). Progress already in your save
+    day it was unlocked. A notice drops in when one unlocks (GAME
+    SETTINGS, CONTROLS & SOUND, "Achievement notices"). Progress already in your save
     counts. Kept in save/achievements.txt.
   * Save states: in a race, pause -> SAVE STATES (where HELP was; the help
     pages are still in Options). Six slots with a picture, the event, the
@@ -332,7 +342,7 @@ WHAT'S NEW
     save/states/; your career save is never touched.
   * Your own songs: put MP3 or FLAC files in a folder named music beside the
     .nro. They play in the races and show in the pause menu's song box like
-    the game's own. Debug menu, CONTROLS & SOUND, "Your songs": with the
+    the game's own. GAME SETTINGS, CONTROLS & SOUND, "Your songs": with the
     game's (default), only yours, or off. Files that aren't really MP3 or
     FLAC, or are damaged, are left out (the log says why).
   * Fixed for real this time: docked, the map stopped loading its pictures
@@ -350,14 +360,22 @@ WHAT'S NEW
     shaders are rewritten for deko3d and compiled on the console (kept in
     cache/deko3d.cache). OpenGL stays as the automatic backup, and ZL held at
     start chooses it for one start (see GRAPHICS API).
-  * Updates inside the game: debug menu, UPDATES. It finds the newest release
-    on GitHub, shows what is new, downloads it with its progress, checks it
-    (size, SHA-256, that it is this port's .nro of that version) and installs
-    it; your saves and settings stay. If anything fails, nothing is changed.
+  * Updates inside the game: GAME SETTINGS, UPDATES. It finds the newest
+    release on GitHub, shows what is new, downloads it with its progress,
+    checks it (size, SHA-256, that it is this port's .nro of that version)
+    and installs it; your saves and settings stay. If anything fails,
+    nothing is changed.
   * CPU clock "Auto" (the new default): the console's own 1020 MHz while that
     holds 30 FPS, one step higher only while the game needs it, then back
     down. Fixed clocks can still be chosen. A settings.ini that had the CPU
     on "stock" (the old default) moves to Auto.
+  * GAME SETTINGS: the port's settings in the game's own menus, in the
+    game's style. Options -> GAME SETTINGS (where USAGE SHARING was: EA's
+    usage statistics, and the port is offline), or X on the game's SETTINGS
+    page, so also in a race: pause -> SETTINGS -> X. Four categories (L/R):
+    GRAPHICS, PERFORMANCE, CONTROLS & SOUND, UPDATES. The debug menu keeps
+    the technical settings (graphics API, GL thread, direct memory) and the
+    live information.
   * A tidier folder, like the Spider-Man 2 and Pepperland ports': one .nro
     name for every version (forwarders keep working), saves, save states and
     achievements together in save/, the logs in logs/ with the two previous

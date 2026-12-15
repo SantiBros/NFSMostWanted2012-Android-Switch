@@ -10,7 +10,7 @@
 //    minute; found at a start, settings.ini gets deko3d_failed=yes;
 //  - from the next start on, after deko3d reported a GPU error (the port then
 //    says so and closes: nothing more can be drawn).
-// Choosing deko3d again in the debug menu (GRAPHICS > Graphics API) clears
+// Choosing deko3d again in the debug menu (SYSTEM > Graphics API) clears
 // deko3d_failed.
 #pragma once
 

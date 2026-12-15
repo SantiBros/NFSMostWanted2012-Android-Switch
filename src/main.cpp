@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
     LOGI("NFS Most Wanted 2012 loader %s starting (folder: %s)", NFSMW_VERSION, game::paths::root().c_str());
     if (const std::string sys = platform::system_info(); !sys.empty()) LOGI("%s", sys.c_str());
     game::paths::prepare();  // tidy up an older folder layout, create game/ and save/
-    game::update::init();    // the debug menu's UPDATES page (0.4.0)
+    game::update::init();    // GAME SETTINGS > UPDATES (0.4.0)
     // First start: set the game up from the player's APK (in game/) when the
     // libraries, assets or OBB are missing, then start again on a clean screen.
     bool after_setup = false;
@@ -244,7 +244,7 @@ int main(int argc, char** argv) {
     game::custom_music::install_hook();  // which song plays (0.4.0)
     game::achievements::install();  // the game's counters (0.4.0)
     game::states::install();        // save states: the race's objects (0.4.0)
-    game::port_menu::install();     // the ACHIEVEMENTS and SAVE STATES buttons (0.4.0)
+    game::port_menu::install();     // the ACHIEVEMENTS, SAVE STATES and GAME SETTINGS buttons (0.4.0)
     game::ui::init();  // controller navigation for the touch menus
     // JIT cache: after every patch to the game's code, before any of it runs.
     if (game::prefs::at_startup().jit_cache && !std::getenv("NFSMW_NO_JIT_CACHE")) {
@@ -337,7 +337,7 @@ int main(int argc, char** argv) {
             // Vibration: fade the game's camera shakes into the controller.
             static auto last = std::chrono::steady_clock::now();
             const auto now = std::chrono::steady_clock::now();
-            game::rumble::hold(game::debug_menu::is_open());
+            game::rumble::hold(game::debug_menu::is_open() || game::port_menu::is_open());
             const float dt = std::chrono::duration<float>(now - last).count();
             game::rumble::frame(dt);
             if (started) game::achievements::tick(dt);  // 0.4.0
@@ -448,9 +448,9 @@ int main(int argc, char** argv) {
             game::ui::update();
             game::ui::draw(S.width, S.height);
             game::input::draw_overlay(S.width, S.height);
+            game::perf::draw_counter(S.width, S.height);      // under the port's pages
             game::port_menu::draw(S.width, S.height);         // 0.4.0
             game::achievements::draw_notices(S.width, S.height);
-            game::perf::draw_counter(S.width, S.height);
             game::debug_menu::draw(S.width, S.height);  // on top of everything
         }
         if (std::string dc = platform::debug_command(); !dc.empty()) {

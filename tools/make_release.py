@@ -14,7 +14,7 @@ The version comes from NFSMW_VERSION in CMakeLists.txt. Three files go to dist/:
         game/PUT_YOUR_GAME_HERE.txt    where the player's own APK and OBB go
       (save/, cache/, logs/ and settings.ini are made by the port at its first start)
   NFSMostWanted2012-<version>.nro      the same .nro on its own: what the in-game updater
-                                       downloads (debug menu, UPDATES)
+                                       downloads (GAME SETTINGS, UPDATES)
   NFSMostWanted2012-<version>-symbols.elf   the build's symbols, for crash reports
 
 Since 0.4.0 the zip has no source/ copy (the source is on GitHub, and in the release's

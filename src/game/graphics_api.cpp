@@ -43,7 +43,7 @@ void mark_failed(const char* why) {
         v.deko3d_failed = true;
         prefs::save();
     }
-    LOGW("graphics: %s: OpenGL from the next start, until deko3d is chosen again (debug menu, GRAPHICS > Graphics "
+    LOGW("graphics: %s: OpenGL from the next start, until deko3d is chosen again (debug menu, SYSTEM > Graphics "
          "API)",
          why);
 }
@@ -81,7 +81,7 @@ void frame(bool game_drawing) {
         g_checking = false;
         mark_failed("deko3d reported a GPU error");
         fatal("The graphics stopped: deko3d, the Switch's graphics API, reported a GPU error. Start the port again: "
-              "it uses OpenGL from now on (the debug menu's GRAPHICS > Graphics API can choose deko3d again). "
+              "it uses OpenGL from now on (the debug menu's SYSTEM > Graphics API can choose deko3d again). "
               "Please report this with log.txt.");
     }
     if (!g_checking || !game_drawing) return;

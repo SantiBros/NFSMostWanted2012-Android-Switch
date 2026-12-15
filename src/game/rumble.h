@@ -13,7 +13,7 @@ void install();
 // Once per frame on the main thread: fades the active shakes and sends the
 // result to the controller. `seconds`: time since the last frame.
 void frame(float seconds);
-// Stop now and stay quiet while `on` (debug menu open).
+// Stop now and stay quiet while `on` (the debug menu or a port page open).
 void hold(bool on);
 // A short pulse at the chosen strength (when the setting changes).
 void test_pulse();

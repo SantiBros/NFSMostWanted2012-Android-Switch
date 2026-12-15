@@ -169,7 +169,7 @@ Crea una carpeta llamada `music` en la carpeta del port y pon ahí archivos MP3 
 pueden ir en subcarpetas). La próxima vez que abras el juego se suman a la lista de canciones de
 las carreras: suenan en las carreras y aparecen en el recuadro de canción del menú de pausa con su
 artista y título (de las etiquetas del archivo, o de un nombre como `Artista - Título.mp3`). En la
-página CONTROLS & SOUND del menú de depuración (ZL + ZR + Menos), *Your songs* (tus canciones)
+página CONTROLS & SOUND de GAME SETTINGS (Options → GAME SETTINGS), *Your songs* (tus canciones)
 elige **With the game's** (junto con las del juego, lo predeterminado), **Only yours** (solo las
 tuyas) u **Off** (apagado); en `settings.ini` es `custom_music`. Un archivo que en realidad no es
 MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y el log dice por qué.
@@ -178,7 +178,14 @@ MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y el log dice por qu�
 
 - **Logros**: Opciones → **LOGROS** (donde estaba MÁS JUEGOS). L/R cambian entre todos,
   desbloqueados y bloqueados. Aparece un aviso cuando desbloqueas uno (se quita con
-  *Achievement notices* en la página CONTROLS & SOUND del menú de depuración).
+  *Achievement notices* en la página CONTROLS & SOUND de GAME SETTINGS).
+- **GAME SETTINGS** (*AJUSTES DEL JUEGO* con el juego en español): Opciones → **GAME SETTINGS**
+  (donde estaba USAGE SHARING), o **X** en la página SETTINGS del propio juego (en una carrera:
+  pausa → SETTINGS → **X**). **L / R** cambian de categoría: GRAPHICS, PERFORMANCE, CONTROLS & SOUND
+  y UPDATES. Arriba/Abajo elige un ajuste, Izquierda/Derecha o **A** lo cambia, **B** vuelve. Los
+  cambios se guardan al momento en `settings.ini`; NEXT START marca los que se aplican al volver a
+  abrir el juego. El menú de depuración (ZL + ZR + −) conserva los ajustes técnicos (API gráfica,
+  hilo de GL, acceso directo a la memoria) y la información en vivo.
 - **Estados guardados**: en una carrera, pausa → **ESTADOS** (donde estaba AYUDA; las páginas de
   ayuda siguen en Opciones). Elige una casilla: **X** guarda, **A** carga, **Y** borra (pulsa dos
   veces), **B** vuelve. Un estado solo se carga en el evento en el que se guardó. Tu partida (la
@@ -188,7 +195,7 @@ MP3 ni FLAC, o que está dañado o cortado, se deja fuera, y el log dice por qu�
 
 **Dentro del juego** (0.4.0 y posteriores; la consola tiene que estar conectada a internet):
 
-1. Abre el menú de depuración (**ZL + ZR + −**) y ve a **UPDATES** con **L / R** (o toca la pestaña).
+1. Abre **Options → GAME SETTINGS** y ve a **UPDATES** con **L / R** (o toca la pestaña).
 2. **Check for updates** (A) le pregunta a GitHub por la versión más nueva del port. Si hay una más
    nueva, muestra su versión, su tamaño y sus novedades.
 3. **Download and install** (A) descarga el `.nro` de esa versión con una barra de progreso y lo
@@ -264,12 +271,12 @@ Los mensajes del port salen en inglés; aquí está qué significan y qué hacer
 | **El juego se cierra justo después de abrirlo** | Actualiza a la 0.2.8 o posterior: corrige un cierre al abrirlo que pasaba en algunas consolas. Si sigue cerrándose, mira el final de `logs/log.txt`: desde la 0.2.8, una sección `CRASH` o una línea marcada `E/` dice qué pasó. Revisa que lo abras en modo title takeover (**R + un juego**). Luego, por favor, [repórtalo](#reportar-un-error) con el log. |
 | **Después de jugar un buen rato, un auto no aparece en el garaje y luego una carrera queda en negro** | Actualiza a la 0.3.1 o posterior. Hasta la 0.3.0 el port se quedaba sin hilos después de unas 90 cargas de autos y carreras (más o menos una hora de juego, antes si miras muchos autos); el log muestra entonces `pthread_create failed`. |
 | **El juego se cierra o la pantalla queda negra** | En `settings.ini`, prueba `direct_memory=off` y después `gl_thread=off` (de a uno; cada cambio se aplica al volver a abrirlo). |
-| **El juego se cierra, la pantalla queda en negro o la imagen se ve mal (0.4.0)** | Abre el port manteniendo **ZL**: así dibuja con OpenGL en lugar de deko3d. Si eso lo arregla, elige OpenGL en el menú de depuración (GRAPHICS, *Graphics API*) y por favor abre un issue con `logs/log.txt`. Si una vez con deko3d se detiene en su primer medio minuto, la siguiente usa OpenGL sola (el menú de depuración, INFORMATION, *Graphics* lo dice). |
+| **El juego se cierra, la pantalla queda en negro o la imagen se ve mal (0.4.0)** | Abre el port manteniendo **ZL**: así dibuja con OpenGL en lugar de deko3d. Si eso lo arregla, elige OpenGL en el menú de depuración (SYSTEM, *Graphics API*) y por favor abre un issue con `logs/log.txt`. Si una vez con deko3d se detiene en su primer medio minuto, la siguiente usa OpenGL sola (el menú de depuración, INFORMATION, *Graphics* lo dice). |
 | **La actualización no funcionó** | La página UPDATES dice por qué (sin internet, el límite de pedidos de GitHub por una hora, la SD llena...). No se cambió nada: inténtalo más tarde, o copia a mano el zip de la nueva versión en la SD. |
-| **Pocos FPS** | Abre el menú de depuración (ZL + ZR + Menos) y pon *Frame-rate counter: full*. `logs/log.txt` escribe cada 10 segundos una línea `perf:` que termina diciendo qué frena los FPS (código del juego, driver gráfico o GPU). Con el reloj de CPU en *Auto* (el valor por defecto desde la 0.4.0) el port lo sube solo mientras el código del juego lo necesita, y escribe una línea `CPU clock auto` cada vez; cuando la GPU es la que frena, ayuda un reloj de GPU más alto. |
+| **Pocos FPS** | En GAME SETTINGS, PERFORMANCE, pon *Frame-rate counter: Full*. `logs/log.txt` escribe cada 10 segundos una línea `perf:` que termina diciendo qué frena los FPS (código del juego, driver gráfico o GPU). Con el reloj de CPU en *Auto* (el valor por defecto desde la 0.4.0) el port lo sube solo mientras el código del juego lo necesita, y escribe una línea `CPU clock auto` cada vez; cuando la GPU es la que frena, ayuda un reloj de GPU más alto. |
 | **Tirones cortos aunque el contador marca 30** | Las líneas `perf:` de `logs/log.txt` los cuentan ("hitches") y muestran cuánto esperó el juego a la tarjeta SD ("game waited"). Por favor [repórtalos](#reportar-un-error) con el log. Una tarjeta SD lenta o casi llena los empeora. |
 | **Las cargas son lentas** | La primera vez después de instalar (o de borrar `cache/`) es la más lenta: desde la segunda vez, el port traduce el código del juego por adelantado (la caché JIT, en `cache/`). el log tiene una línea `thread ... finished after ...` por cada pantalla de carga; inclúyela en tu reporte. |
-| **El sonido cruje o se distorsiona** | Baja *Sound volume* (volumen del sonido) en el menú de depuración (ZL + ZR + Menos). 70% es el valor por defecto; 100% es la mezcla completa del juego, que se corta en los momentos fuertes. Si en cambio el sonido se entrecorta, el log cuenta los "dropouts" (cortes): por favor repórtalo. |
+| **El sonido cruje o se distorsiona** | Baja *Sound volume* (volumen del sonido) en GAME SETTINGS, CONTROLS & SOUND. 70% es el valor por defecto; 100% es la mezcla completa del juego, que se corta en los momentos fuertes. Si en cambio el sonido se entrecorta, el log cuenta los "dropouts" (cortes): por favor repórtalo. |
 | **La consola se congela** | Espera un momento e intenta cerrar el juego desde el menú HOME antes de mantener el botón de encendido: apagar la consola a la fuerza mientras escribe en la tarjeta SD puede dañar archivos. |
 | **El Homebrew Menu muestra el port dos veces** | Todavía hay un `.nro` viejo en la carpeta: bórralo (o abre una vez la versión nueva, que lo borra sola). |
 

@@ -90,6 +90,8 @@ set(CORE_SOURCES
   src/game/lang.cpp
   src/game/achievements.cpp
   src/game/port_menu.cpp
+  src/game/setting_item.cpp
+  src/game/settings_page.cpp
   src/game/states.cpp
   src/game/graphics_api.cpp
   src/game/update.cpp

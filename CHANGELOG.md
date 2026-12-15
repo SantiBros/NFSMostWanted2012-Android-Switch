@@ -15,7 +15,7 @@ Thank you: the port has passed **2,000 downloads** on GitHub.
   shows how many are unlocked, each one with its icon (grey while locked), what it asks for,
   a progress bar or the date it was unlocked, and filters for all, unlocked and locked
   (L/R or a tap). A notice with the icon drops in at the top of the screen when one unlocks
-  (`achievement_notices=on|off`, debug menu CONTROLS & SOUND). Progress already made in your
+  (`achievement_notices=on|off`, GAME SETTINGS, CONTROLS & SOUND). Progress already made in your
   save counts at the first start. Kept in `save/achievements.txt`.
 - **Save states.** Save a race at any moment and load it again, without checkpoints: in the
   **pause menu, HELP is now SAVE STATES** (the help pages are still in Options). Six slots, each
@@ -30,7 +30,7 @@ Thank you: the port has passed **2,000 downloads** on GitHub.
   too). At the start the port finds them, reads their artist and title (ID3 or FLAC tags, else
   "Artist - Title" from the file name) and adds them to the game's race playlist: they play in
   races and show in the pause menu's song box like the game's own tracks. `custom_music=mix`
-  (with the game's songs, the default), `only` or `off` (debug menu CONTROLS & SOUND, next start).
+  (with the game's songs, the default), `only` or `off` (GAME SETTINGS, CONTROLS & SOUND, next start).
   Files that aren't really MP3 or FLAC, are cut short or damaged, or use what the console's
   decoder can't play are skipped, each with the reason in the log, and never stop the game.
   No conversion, no tools: the files are read from the card as they are.
@@ -45,10 +45,10 @@ Thank you: the port has passed **2,000 downloads** on GitHub.
   (`tools/dkshaders`).
 - **OpenGL as the automatic backup.** If deko3d does not start, that start uses OpenGL. If a start
   on deko3d stops before the game has drawn for half a minute, or deko3d reports a GPU error, the
-  next starts use OpenGL until deko3d is chosen again (debug menu, GRAPHICS, **Graphics API**;
+  next starts use OpenGL until deko3d is chosen again (debug menu, SYSTEM, **Graphics API**;
   `settings.ini`: `graphics_api`, `deko3d_failed`). **ZL** held at start chooses OpenGL for that
   start. The INFORMATION page shows which one runs and why.
-- **Updates inside the game:** the debug menu's new **UPDATES** page asks GitHub for the newest
+- **Updates inside the game:** GAME SETTINGS' **UPDATES** page asks GitHub for the newest
   release, shows its version, size and what is new, downloads its `.nro` (through the release's
   download link, so GitHub counts it) with the progress, checks it (the size and SHA-256 GitHub
   gives, and that it is this port's `.nro` of that version) and only then puts it in place of the
@@ -60,6 +60,18 @@ Thank you: the port has passed **2,000 downloads** on GitHub.
   calm seconds (`src/game/clock_governor.h`; tests: `tools/tests/clock_governor_test.cpp`). The log
   has a line for each change. A `settings.ini` with the CPU on `stock` (the old default) moves to
   Auto; a fixed clock stays as chosen.
+- **GAME SETTINGS**, the port's settings in the game's own menus, drawn in its style like the
+  port's other pages: in **Options, USAGE SHARING is now GAME SETTINGS** (EA's usage statistics,
+  sent online: the port is offline), and the game's own **SETTINGS page has a GAME SETTINGS
+  sign** at its top right (**X** or a tap), so it is also there in a race: pause, SETTINGS, X.
+  Four categories, switched with L / R or a tap: **GRAPHICS** (detail level, phone effects, 3D
+  resolution, anti-aliasing, anisotropic filtering), **PERFORMANCE** (frame-rate limit, VSync, the
+  CPU, GPU and memory clocks, the CPU boost while loading, the frame-rate counter), **CONTROLS &
+  SOUND** (tilt steering, tilt for full lock, invert tilt, vibration, sound volume, your songs,
+  achievement notices) and **UPDATES** (the in-game updater). Each setting has its help, the
+  recommended value and what the chosen one costs; changes are saved in `settings.ini` at once
+  and most apply while you play (NEXT START marks the others). In English, or Spanish when the
+  game is in Spanish (the updater's messages too). Touch works too.
 
 ### Fixed
 - **Docked, the map stopped loading its pictures after a few events, then entering an event
@@ -82,6 +94,9 @@ Thank you: the port has passed **2,000 downloads** on GitHub.
   0.3.2's change (big blocks of the game's own heap) is kept, but was not the cause.
 
 ### Changed
+- **The debug menu** (ZL + ZR + Minus) keeps the technical side: a SYSTEM page (graphics API, GL
+  on its own core, direct memory access, and a row that opens GAME SETTINGS) and the INFORMATION
+  page. The settings and the updater it had moved to GAME SETTINGS, so nothing is in two places.
 - The log: the `perf:` lines show the port's own heap (`host heap ...: small blocks ...,
   big blocks ... in ..., largest gap ..., free between ...`) and end with `OUT OF MEMORY` if it
   ever runs out; a big texture that can't be made logs `GL: out of memory making a WxH texture`.

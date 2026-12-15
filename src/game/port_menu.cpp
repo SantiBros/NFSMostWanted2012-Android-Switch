@@ -20,6 +20,8 @@
 #include "game/achievements.h"
 #include "game/lang.h"
 #include "game/overlay.h"
+#include "game/port_draw.h"
+#include "game/settings_page.h"
 #include "game/states.h"
 #include "game/ui_nav.h"
 
@@ -28,6 +30,7 @@ namespace game::port_menu {
 namespace {
 using platform::InputState;
 using namespace overlay;
+using namespace port_draw;
 
 s64 now_ms() {
     using namespace std::chrono;
@@ -70,8 +73,10 @@ std::string flow_name(u32 a) {
 // of the game's menu flow sends one of its outputs (a button's), and the
 // controller goes to the node it leads to. The output is an interned name
 // ([r1] points at its characters); this+0x1C is the current node, its name at
-// +8. The pause menu's HELP output is answered here: the port's page opens
-// and the controller is given one that ignores it.
+// +8. Two outputs are answered here: the pause menu's HELP (SAVE STATES) and
+// the Options screen's USAGE (GAME SETTINGS; the game's USAGE SHARING page
+// is about EA's usage statistics, and the port is offline): the port's page
+// opens and the controller is given one that ignores the output.
 void on_flow(cpu::GuestThread& t) {
     static const bool log = std::getenv("NFSMW_FLOW_LOG") != nullptr;
     const u32 self = t.regs()[0], out = t.regs()[1];
@@ -79,12 +84,15 @@ void on_flow(cpu::GuestThread& t) {
     const u32 node = guest(self + 0x1C, 4) ? mem::r32(self + 0x1C) : 0;
     const std::string node_name = guest(node + 8, 8) ? flow_name(node + 8) : std::string();
     if (log) LOGI("flow: %s -> %s", node_name.c_str(), name.c_str());
-    if (name == "HELP" && node_name.find("pause") != std::string::npos && g_fake_controller) {
+    int page = -1;
+    if (name == "HELP" && node_name.find("pause") != std::string::npos) page = (int)Page::States;
+    if (name == "USAGE" && node_name.find("options") != std::string::npos) page = (int)Page::Settings;
+    if (page >= 0 && g_fake_controller) {
         const u32 sp = t.regs()[13];
         // hook::pre saved r0-r3 above a word of padding: r0 is at sp + 4.
         if (guest(sp + 4, 4) && mem::r32(sp + 4) == self) {
             mem::w32(sp + 4, g_fake_controller);
-            g_request = (int)Page::States;
+            g_request = page;
         }
     }
 }
@@ -113,14 +121,13 @@ struct Repeat {
     }
 } g_rep[4];
 
-struct Rect {
-    float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-    bool in(float x, float y) const { return x >= x0 && x < x1 && y >= y0 && y < y1; }
-};
 std::vector<Rect> g_items;   // last drawn, for the touch screen
 std::vector<int> g_item_ids;  // achievement index / slot of each
 Rect g_tabs[3], g_buttons[4];
 Rect g_panel;
+Rect g_sign;  // the GAME SETTINGS sign on the game's SETTINGS page (draw_settings_sign)
+bool g_sign_shown = false;
+bool g_sign_pressed = false;  // a touch on it, held
 
 std::vector<int> shown_achievements() {
     std::vector<int> v;
@@ -192,43 +199,6 @@ std::string clock_text(float s) {
     char b[32];
     std::snprintf(b, sizeof b, "%d:%02d.%02d", cs / 6000, cs / 100 % 60, cs % 100);
     return b;
-}
-
-// ---- drawing helpers --------------------------------------------------------------------
-const Color kWhite{1, 1, 1, 1}, kGrey{0.62f, 0.64f, 0.67f, 1}, kDim{0.42f, 0.44f, 0.47f, 1},
-    kGold{1.f, 0.80f, 0.25f, 1}, kRed = kGameRed, kBright{0.97f, 0.25f, 0.26f, 1};
-
-Color with(Color c, float a) { return {c.r, c.g, c.b, c.a * a}; }
-
-void circle(float cx, float cy, float r, Color c) {
-    const int n = 20;
-    for (int i = 0; i < n; i += 2) {
-        const float a0 = 6.2831853f * i / n, a1 = 6.2831853f * (i + 1) / n, a2 = 6.2831853f * (i + 2) / n;
-        const float xy[8] = {cx, cy, cx + r * std::cos(a0), cy + r * std::sin(a0), cx + r * std::cos(a1),
-                             cy + r * std::sin(a1), cx + r * std::cos(a2), cy + r * std::sin(a2)};
-        const Color cc[4] = {c, c, c, c};
-        quad4(xy, cc);
-    }
-}
-
-// A plate in the game's style: slanted ends, darker at the bottom.
-void plate(float x0, float y0, float x1, float y1, float slant, Color top, Color bottom) {
-    const float xy[8] = {x0 + slant, y0, x1, y0, x1 - slant, y1, x0, y1};
-    const Color c[4] = {top, top, bottom, bottom};
-    quad4(xy, c);
-}
-
-// "(A) LOAD" hints and touch buttons along the bottom.
-float hint(float x, float y, float u, const char* button, const std::string& label, bool enabled, Rect* hit) {
-    const float r = 13 * u;
-    const Color bc = enabled ? kWhite : kDim;
-    circle(x + r, y - 6 * u, r, bc);
-    text(x + r, y - 6 * u + 6 * u, 15 * u, button, {0.08f, 0.08f, 0.1f, 1}, Align::Center);
-    const float lx = x + 2 * r + 8 * u;
-    text(lx, y, 17 * u, label, enabled ? kWhite : kDim);
-    const float x1 = lx + text_width(label, 17 * u);
-    if (hit) *hit = {x - 6 * u, y - 26 * u, x1 + 6 * u, y + 12 * u};
-    return x1 + 28 * u;
 }
 
 // ---- achievements -----------------------------------------------------------------------
@@ -429,6 +399,9 @@ void install() {
 }
 
 bool is_open() { return g_open; }
+bool sign_shown() { return g_sign_shown; }
+bool sign_hit(float x, float y) { return g_sign_shown && g_sign.in(x, y); }
+void sign_pressed(bool on) { g_sign_pressed = on; }
 bool pending() { return g_request.load() >= 0; }
 
 void open(Page p) {
@@ -442,7 +415,8 @@ void open(Page p) {
     g_touching = false;
     g_touch_ignored = true;
     for (auto& r : g_rep) r = Repeat{};
-    LOGI("port menu: %s opened", p == Page::Achievements ? "achievements" : "save states");
+    if (p == Page::Settings) settings_page::opened();
+    LOGI("port menu: %s opened", p == Page::Achievements ? "achievements" : p == Page::States ? "save states" : "game settings");
 }
 
 void close() {
@@ -459,14 +433,18 @@ void update(const InputState& s, const InputState& prev) {
     auto pressed = [&](unsigned b) { return (s.buttons & b) && !(prev.buttons & b); };
     // The press that opened the page (A, or a tap) is not taken as the first action.
     if (now - g_opened_at < 250) return;
-    if (pressed(platform::BTN_B) || pressed(platform::BTN_PLUS)) {
+    if (g_page == Page::Settings) {
+        if (!settings_page::update(s, prev, now)) return close();
+    } else if (pressed(platform::BTN_B) || pressed(platform::BTN_PLUS)) {
         close();
         return;
     }
     const float t = 0.6f;
     const bool dir[4] = {(s.buttons & platform::BTN_UP) || s.ly < -t, (s.buttons & platform::BTN_DOWN) || s.ly > t,
                          (s.buttons & platform::BTN_LEFT) || s.lx < -t, (s.buttons & platform::BTN_RIGHT) || s.lx > t};
-    if (g_page == Page::Achievements) {
+    if (g_page == Page::Settings) {
+        // settings_page::update above
+    } else if (g_page == Page::Achievements) {
         const int n = (int)shown_achievements().size();
         if (g_rep[0].fire(dir[0], now)) g_sel -= 2;
         if (g_rep[1].fire(dir[1], now)) g_sel += 2;
@@ -496,6 +474,10 @@ void update(const InputState& s, const InputState& prev) {
     } else if (!s.touch && g_touching) {
         g_touching = false;
         const float x = g_touch_x, y = g_touch_y;
+        if (g_page == Page::Settings) {
+            if (!settings_page::tap(x, y)) close();
+            return;
+        }
         if (g_buttons[3].in(x, y)) return close();
         if (g_page == Page::Achievements) {
             for (int i = 0; i < 3; i++)
@@ -509,7 +491,53 @@ void update(const InputState& s, const InputState& prev) {
     }
 }
 
+// The game's own SETTINGS page (Options > SETTINGS, and SETTINGS in the pause
+// menu) gets a GAME SETTINGS sign at its top right, beside the page's title:
+// a plate as the page's own buttons, with X on it; X or a tap opens the
+// port's page (game/input.cpp). It moves with the page as it scrolls.
+void draw_settings_sign(int W, int H) {
+    g_sign_shown = false;
+    if (g_open || !ui::active() || ui::is_racing()) return;
+    const char* id = ui::front_screen_id();
+    if (!id || std::strcmp(id, "OptionsSettingsScreen") != 0 || ui::in_transition()) return;
+    const ui::Button* chase = nullptr;
+    const ui::Button* bumper = nullptr;
+    for (const ui::Button& b : ui::visible()) {
+        const std::string n = ui::button_name(b.node);
+        if (n == "_chase") chase = &b;
+        if (n == "_bumper") bumper = &b;
+    }
+    if (!chase || !bumper) return;
+    const float u = H / 720.f, row_h = chase->y1 - chase->y0;
+    if (row_h < 40 * u) return;
+    const float a0 = std::clamp(std::min(chase->alpha, bumper->alpha) / 255.f, 0.f, 1.f);
+    if (a0 < 0.05f) return;
+    const std::string label = lang::tr("GAME SETTINGS", "AJUSTES DEL JUEGO");
+    const float px = 21 * u, w = text_width(label, px) + 92 * u;
+    const float x1 = bumper->x1, x0 = x1 - w, y1 = chase->y0 - 0.30f * row_h, y0 = y1 - 0.36f * row_h;
+    if (y1 < 0 || x0 < W * 0.4f) return;
+    // Scrolled up under the page's header (the player's name at the top
+    // right): fades out on the way.
+    const float a = a0 * std::clamp((y0 - 104 * u) / (50 * u), 0.f, 1.f);
+    if (a < 0.02f) return;
+    if (!begin(W, H)) return;
+    if (chase->clip_y1 > chase->clip_y0) clip(0, std::max(0.f, chase->clip_y0), (float)W, chase->clip_y1);
+    const Color edge{1, 1, 1, 0.16f * a};
+    plate(x0, y0, x1, y1, 10 * u, g_sign_pressed ? Color{0.96f, 0.96f, 0.97f, a} : Color{0.21f, 0.22f, 0.24f, 0.97f * a},
+          g_sign_pressed ? Color{0.80f, 0.81f, 0.83f, a} : Color{0.13f, 0.14f, 0.15f, 0.97f * a});
+    rect(x0 + 10 * u, y0, x1, y0 + std::max(1.f, std::round(u)), edge);
+    rect(x1 - 8 * u - 6 * u, y0, x1 - 8 * u, y1, {kRed.r, kRed.g, kRed.b, a});  // the game's red edge
+    const float cy = (y0 + y1) / 2;
+    badge(x0 + 38 * u, cy, u, "X", {1, 1, 1, a});
+    text(x0 + 62 * u, cy + 7 * u, px, label, g_sign_pressed ? Color{0.08f, 0.08f, 0.1f, a} : Color{1, 1, 1, a});
+    clip_off();
+    end();
+    g_sign = {x0, y0, x1, y1};
+    g_sign_shown = true;
+}
+
 void draw_signs(int W, int H) {
+    draw_settings_sign(W, H);
     // The pause menu's SAVE STATES button (the game's HELP) keeps the game's
     // white tile but gets its own sign instead of the "?": the tile's colours
     // over the "?", then the sign, where the button is drawn this frame.
@@ -553,7 +581,8 @@ void draw(int W, int H) {
     frame(x0, y0, x1, y1, std::max(1.f, std::round(u)), {1, 1, 1, 0.12f});
     rect(x0, y0, x1, y0 + 4 * u, {1, 1, 1, 0.10f});
     if (g_page == Page::Achievements) draw_achievements(W, H, u, x0, y0, x1, y1);
-    else draw_states(W, H, u, x0, y0, x1, y1);
+    else if (g_page == Page::States) draw_states(W, H, u, x0, y0, x1, y1);
+    else settings_page::draw(u, x0, y0, x1, y1);
     if (now_ms() < g_flash_until)
         text(x1 - 40 * u, y1 - 22 * u, 17 * u, g_flash, kWhite, Align::Right);
     end();

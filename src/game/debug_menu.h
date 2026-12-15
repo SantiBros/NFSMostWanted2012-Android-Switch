@@ -1,10 +1,11 @@
 // The port's debug menu: hold ZL + ZR and press Minus (in any order) to open
-// it. Four pages, switched with L / R: PERFORMANCE (frame-rate limit, vsync,
-// Switch clocks, the CPU boost while loading, ...), GRAPHICS (detail level,
-// anti-aliasing, texture filtering, 3D resolution, frame-rate counter),
-// CONTROLS & SOUND (tilt steering, sound volume) and INFORMATION (live
-// figures: frame rate, clocks, temperatures, battery, threads, the last
-// loading times). Settings are saved to settings.ini right away.
+// it. Two pages, switched with L / R: SYSTEM (the technical settings: the
+// graphics API, GL on its own core, direct memory access, all at the next
+// start; and a row that opens GAME SETTINGS) and INFORMATION (live figures:
+// frame rate, clocks, temperatures, battery, threads, the last loading
+// times). The settings a player changes (graphics, performance, controls and
+// sound) and the updater are in GAME SETTINGS (0.4.0, game/settings_page.h),
+// in the game's own menus. Settings are saved to settings.ini right away.
 //
 // While it is open the game gets no input; opening it during a race first
 // pauses the race (the game's own pause, as with +).

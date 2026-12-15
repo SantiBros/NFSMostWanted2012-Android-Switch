@@ -21,7 +21,7 @@
 //   music/              the player's own songs (made by the player)
 //   cache/              the port's own caches, rebuilt when missing (safe to delete)
 //   logs/               log.txt (this start), previous-log.txt, older-log.txt
-//   settings.ini        the port's own settings (also changed in the debug menu)
+//   settings.ini        the port's own settings (also changed in GAME SETTINGS)
 //
 // The game sees Android paths; from_android() maps them into this layout:
 //   /data/data/<pkg>/files/var/nfstr_save*      -> save/progress/

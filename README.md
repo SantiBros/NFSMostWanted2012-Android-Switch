@@ -59,7 +59,10 @@ breaks, open an [issue](../../issues) with your logs (`logs/log.txt`): that's wh
 >   chooses it for one start).
 > - **CPU clock Auto**: the console's own 1020 MHz while that holds 30 FPS, a step higher only while
 >   the game needs it, so no more fixed overclock just in case.
-> - **Updates inside the game**: debug menu → **UPDATES**. It finds the newest release here on
+> - **GAME SETTINGS**, a settings menu in the game's own style: **Options → GAME SETTINGS**, or **X**
+>   on the game's SETTINGS page (also from the pause menu, in a race). Four categories, switched with
+>   **L / R**: GRAPHICS, PERFORMANCE, CONTROLS & SOUND and UPDATES. No more debug menu for them.
+> - **Updates inside the game**: GAME SETTINGS → **UPDATES**. It finds the newest release here on
 >   GitHub, shows what's new, downloads it with its progress, checks it and installs it. Your saves
 >   and settings stay; if anything goes wrong, nothing is changed.
 > - **A tidier folder**, like the Spider-Man 2 and Pepperland ports: one `NFSMostWanted2012.nro` for
@@ -119,12 +122,12 @@ Switch's handheld resolution. It shows how the game looks, not the console's fra
     <td align="center"><sub>New in 0.4.0: save states (pause → SAVE STATES)</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/images/screenshots/debug-menu.jpg" alt="The port's debug menu, GRAPHICS page"></td>
+    <td><img src="docs/images/screenshots/game-settings.jpg" alt="GAME SETTINGS, GRAPHICS page: detail level, phone effects, 3D resolution, anti-aliasing, anisotropic filtering"></td>
     <td><img src="docs/images/screenshots/debug-menu-info.jpg" alt="The port's debug menu, INFORMATION page"></td>
   </tr>
   <tr>
-    <td align="center"><sub>The debug menu (ZL + ZR + Minus), GRAPHICS page: phone effects, anti-aliasing, anisotropic filtering</sub></td>
-    <td align="center"><sub>Its INFORMATION page: frame rate, clocks, temperatures, battery, loading times (some only on the console)</sub></td>
+    <td align="center"><sub>New in 0.4.0: GAME SETTINGS (Options → GAME SETTINGS), GRAPHICS page</sub></td>
+    <td align="center"><sub>The debug menu (ZL + ZR + Minus), INFORMATION page: frame rate, clocks, temperatures, battery, loading times (some only on the console)</sub></td>
   </tr>
 </table>
 
@@ -184,11 +187,14 @@ tutorial for controller steering. More pictures: the [controls pages](#controls)
   offline. The port itself goes online only when you ask it to check for an update.
 - **Your career in one file** (`save/progress/nfstr_save.sb`), and everything worth backing up in
   `save/`: kept across updates.
-- **Debug menu** (ZL + ZR + Minus), five pages switched with L / R: performance (frame-rate limit,
-  VSync, CPU / GPU / memory clocks, the loading boost), graphics (graphics API, detail level, phone
-  effects, anti-aliasing, anisotropic filtering, 3D resolution, a frame-rate counter), controls &
-  sound (tilt steering, vibration, volume, your songs, achievement notices), live information
-  (graphics API, clocks, temperatures, battery, loading times) and updates.
+- **GAME SETTINGS**, in the game's own menus (Options → GAME SETTINGS, or X on the game's SETTINGS
+  page, also in the pause menu), four categories switched with L / R: graphics (detail level, phone
+  effects, 3D resolution, anti-aliasing, anisotropic filtering), performance (frame-rate limit,
+  VSync, CPU / GPU / memory clocks, the loading boost, a frame-rate counter), controls & sound (tilt
+  steering, vibration, volume, your songs, achievement notices) and updates. Changes are saved at
+  once and most apply while you play.
+- **Debug menu** (ZL + ZR + Minus) for the technical side: the graphics API, GL on its own core,
+  direct memory access, and live information (clocks, temperatures, battery, loading times).
 - **Three crashes of the original game fixed** in the loader.
 
 ## What you need
@@ -245,7 +251,7 @@ sd:/switch/NFSMostWanted2012/
 ├── music/                        YOUR songs for the races (MP3, FLAC), if you add any
 ├── cache/                        translated code and compiled shaders: faster starts (safe to delete)
 ├── logs/                         log.txt and the two starts before it: attach them to bug reports
-└── settings.ini                  the port's settings (also changed in the debug menu)
+└── settings.ini                  the port's settings (also changed in GAME SETTINGS)
 ```
 
 </details>
@@ -255,7 +261,7 @@ The [full install guide](docs/INSTALL.md) covers updating, backups, the optional
 
 ### Updating
 
-**From 0.4.0 on, inside the game:** open the debug menu (**ZL + ZR + −**), go to **UPDATES** with
+**From 0.4.0 on, inside the game:** open **Options → GAME SETTINGS**, go to **UPDATES** with
 **L / R**, and press **A** on *Check for updates*. When a newer version is out it shows what's new;
 **A** downloads and installs it (with a progress bar, and checks that the file is the release's own),
 and **A** again restarts the port with it. Only the `.nro` is replaced, the old one is kept as
@@ -319,8 +325,9 @@ but not the same, on purpose ([why](#faq)).</sub>
 
 **Gyro steering**: in the game, *Options > Controls > TILT TO STEER*. Hold the console level to drive
 straight; about 30° of tilt is full lock. All buttons keep working.<br>
-**Debug menu**: hold **ZL + ZR** and press **Minus**; **L / R** switch its pages. Changes are saved at once
-in `settings.ini`.
+**GAME SETTINGS**: *Options > GAME SETTINGS*, or **X** on the game's SETTINGS page (in a race: pause >
+SETTINGS > **X**); **L / R** switch its categories. Changes are saved at once in `settings.ini`.<br>
+**Debug menu** (technical settings and live information): hold **ZL + ZR** and press **Minus**.
 
 ## Status
 
@@ -349,6 +356,7 @@ in `settings.ini`.
 | deko3d graphics | 🧪 New in 0.4.0: every game shader the PC test build met compiles for deko3d, but deko3d itself only runs on a console and is not yet confirmed on one. If it fails, the port goes back to OpenGL by itself (or hold **ZL** at start) |
 | Updates inside the game | 🧪 New in 0.4.0: tested end to end on the PC against a local server (check, download, SHA-256, install, restart; a wrong file changes nothing). The Switch's network part is the Spider-Man 2 port's |
 | CPU clock Auto | 🧪 New in 0.4.0: checked with simulated scenes on the PC; the clocks it settles on are to be confirmed on a console (each change is in the log) |
+| GAME SETTINGS menu | 🧪 New in 0.4.0: every setting checked on the PC test build (from Options, and from the pause menu in a race); the Switch's clocks only change on a console |
 | Gyro steering, custom clocks | 🧪 New, not yet confirmed on many consoles: feedback welcome |
 | Online features (Autolog, leaderboards, EA account, store) | ❌ Not available: the port is offline by design |
 
@@ -367,15 +375,16 @@ more consoles help the most, in English or Spanish, with the logs from the port'
 |---|---|
 | 🔌 **Docking while playing** (new in 0.3.0) | On a Switch or Switch OLED, put the console in the dock and take it out during a race and in the menus. Does the picture stay right? |
 | ⏱️ **Loading times** (new in 0.3.1) | The CPU now runs at 1785 MHz while the game loads. `logs/log.txt` has a `loading screen: ... s` line for each loading screen: how long are yours? |
-| ✨ **Anti-aliasing and phone effects** (new in 0.3.1) | Turn on anti-aliasing (debug menu → GRAPHICS) and race a little, handheld and docked if you can: does the frame rate stay at 30? |
+| ✨ **Anti-aliasing and phone effects** (new in 0.3.1) | Turn on anti-aliasing (GAME SETTINGS → GRAPHICS) and race a little, handheld and docked if you can: does the frame rate stay at 30? |
 | 🗺️ **Docked, several events** (fixed in 0.4.0) | Docked, play four or five events in a row and go back to the map between them: does the map still load? Each `perf:` line in `logs/log.txt` now shows the port's own memory (`host heap ...`). |
 | 💾 **Save states** (new in 0.4.0) | In a race, save in a slot, drive on, then load it: is everything where it was? Does it still load after closing and reopening the game? |
 | 🎵 **Your own songs** (new in 0.4.0) | Put a few MP3 or FLAC files in the `music` folder: do they play in races, with the right artist and title? |
 | 🏆 **Achievements** (new in 0.4.0) | Play a few events and open Options → ACHIEVEMENTS: do the ones you earned unlock? |
 | 📳 **Vibration** (new in 0.3.2) | Crash into a wall, then use nitro: does the controller rumble, and does it feel right (handheld, Joy-Con, Pro Controller)? |
 | 🎨 **deko3d** (new in 0.4.0) | Does the game look right and run on deko3d (debug menu → INFORMATION → Graphics)? If a start fails, the next uses OpenGL by itself: please send `logs/previous-log.txt` from the start that failed. |
-| ⬆️ **Updates** (new in 0.4.0) | When 0.4.1 is out: does debug menu → UPDATES find it, download it and restart with it? |
-| 🏎️ **Frame rate** | Turn on the frame-rate counter in the debug menu (ZL + ZR + Minus) and play a few races with the CPU clock on Auto. The `perf:` lines in `logs/log.txt` say what holds the frame rate back, and the `CPU clock auto` lines which clock it needed. |
+| ⬆️ **Updates** (new in 0.4.0) | When a newer version is out: does GAME SETTINGS → UPDATES find it, download it and restart with it? |
+| ⚙️ **GAME SETTINGS** (new in 0.4.0) | Open it from Options and from the pause menu (SETTINGS, then X): does every setting change what it says, and stay after a restart? |
+| 🏎️ **Frame rate** | Turn on the frame-rate counter (GAME SETTINGS → PERFORMANCE) and play a few races with the CPU clock on Auto. The `perf:` lines in `logs/log.txt` say what holds the frame rate back, and the `CPU clock auto` lines which clock it needed. |
 | 🪟 **Reflections** | If the building windows look wrong on your console, a photo helps. |
 | 🌍 **Languages** | If a text still says MOGA, or + / − look wrong in your language, a screenshot helps. |
 
@@ -480,7 +489,7 @@ PC with `--nro` (see the [install guide](docs/INSTALL.md#optional-the-pc-script)
 Yes, since 0.4.0. Make a folder named `music` in the port's folder (`switch/NFSMostWanted2012/music/`)
 and copy MP3 or FLAC files into it; subfolders are fine. At the next start they join the races'
 playlist and show in the pause menu's song box with their artist and title, taken from the file's
-tags or from a name like `Artist - Title.mp3`. In the debug menu (ZL + ZR + Minus), CONTROLS &
+tags or from a name like `Artist - Title.mp3`. In GAME SETTINGS (Options → GAME SETTINGS), CONTROLS &
 SOUND, *Your songs* chooses whether they play **with the game's** songs (the default), **instead of
 them**, or not at all. Files that aren't really MP3 or FLAC, or that are damaged or cut short, are
 skipped, and the log says why. Only use music you have the right to use.
@@ -498,8 +507,8 @@ was saved in. The six slots are files in `states/`, kept when you close the game
 <details>
 <summary><b>The game runs slowly. What can I do?</b></summary>
 
-Open the debug menu (ZL + ZR + Minus) and turn on the frame-rate counter. Raising the CPU clock
-helps the most; the log also says every 10 seconds what is holding the frame rate back. Sharing
+Open GAME SETTINGS (Options → GAME SETTINGS), PERFORMANCE, and turn on the frame-rate counter.
+Raising the CPU clock helps the most; the log also says every 10 seconds what is holding the frame rate back. Sharing
 those `perf:` lines in an issue helps tune the port.
 </details>
 
@@ -507,8 +516,8 @@ those `perf:` lines in an issue helps tune the port.
 <summary><b>The sound crackles. What can I do?</b></summary>
 
 The game mixes its sound so loud that loud moments are cut off, which sounds like crackling. Since
-0.2.6 the port lowers the mix to 70% by default; you can change it under *Sound volume* in the debug
-menu (ZL + ZR + Minus). Turn the console's volume up instead. If the sound breaks up or stops for
+0.2.6 the port lowers the mix to 70% by default; you can change it under *Sound volume* in GAME
+SETTINGS, CONTROLS & SOUND. Turn the console's volume up instead. If the sound breaks up or stops for
 a moment, please report it with the logs (`logs/log.txt`): it counts those "dropouts".
 </details>
 

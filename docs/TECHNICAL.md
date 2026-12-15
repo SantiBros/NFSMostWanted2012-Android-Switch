@@ -19,7 +19,7 @@ Building it is in [BUILDING.md](BUILDING.md).
 - [The Switch's buttons in the game's texts](#the-switchs-buttons-in-the-games-texts-030)
 - [Controller support in the menus](#controller-support-in-the-menus)
 - [Gyro steering](#gyro-steering)
-- [Debug menu (performance settings)](#debug-menu-performance-settings)
+- [GAME SETTINGS and the debug menu](#game-settings-and-the-debug-menu)
 - [The port's folder and the first-start setup](#the-ports-folder-and-the-first-start-setup)
 - [Source layout](#source-layout)
 
@@ -79,7 +79,8 @@ Tested on the desktop build with the original 1.3.128 APK and OBB:
 | Online services (EA servers, telemetry) | blocked; the game runs fully offline |
 | Playing every menu with the controller (touch still works) | working |
 | Gyro steering (optional, buttons unchanged) | working on desktop with simulated tilt; not yet tried on a console |
-| Debug menu with performance settings (ZL + ZR + Minus) | working on desktop; the clock and VSync settings only act on a console and are untested there |
+| Debug menu with performance settings (ZL + ZR + Minus) | working on desktop; the clock and VSync settings only act on a console and are untested there. Since 0.4.0 it keeps the technical settings; the others are in GAME SETTINGS |
+| GAME SETTINGS in the game's menus (0.4.0) | working on desktop: opened from Options (USAGE SHARING retexted) and from the game's SETTINGS page with X, also from the pause menu in a race; each category's settings changed with buttons and touch, saved to `settings.ini` and applied live; Spanish checked. The clocks act only on a console |
 | GL calls on their own thread, redundant GL calls dropped | working on desktop (rendering checked against the unthreaded path) |
 | Direct guest-memory access in the Switch JIT | working in the ARM64 build under qemu; not yet tried on a console |
 | Docking / undocking while playing: the resolution follows (0.3.0) | working on desktop with simulated mode changes, both ways; not yet tried on a console |
@@ -461,14 +462,14 @@ Spider-Man 2 port, cut down to GLES2 and extended for what this game uses:
 `deko3d_failed`). If deko3d does not start, `gl_init` uses EGL and Mesa as before. A check file
 (`cache/deko3d.check`) is written before a start on deko3d and removed once the game has drawn for
 half a minute; found at a start, that start and the next ones use OpenGL until deko3d is chosen
-again in the debug menu (GRAPHICS, *Graphics API*). A GPU error (the queue in its error state) is
+again in the debug menu (SYSTEM, *Graphics API*). A GPU error (the queue in its error state) is
 never sent anything more: the port marks deko3d as failed and closes with a message. **ZL** held at
 start uses OpenGL for that start. The perf lines in the log add deko3d's memory, draws per frame and
 programs compiled or taken from the cache.
 
 ## Updates inside the game (0.4.0)
 
-The debug menu's UPDATES page (`src/game/update.cpp`) follows the Spider-Man 2 and Pepperland ports'
+GAME SETTINGS' UPDATES page (`src/game/update.cpp`) follows the Spider-Man 2 and Pepperland ports'
 updaters. On a worker thread, when the player asks: the console's network service, sockets and TLS
 are opened (the Switch's `ssl` service, with its own certificates and host-name check), GitHub's list
 of releases is read (`api.github.com/repos/SantiBros/NFSMostWanted2012-Android-Switch/releases`), and
@@ -815,7 +816,7 @@ at the next start.
 
 ### Anisotropic filtering and anti-aliasing (0.3.1)
 
-Two graphics options the game itself does not have on Android, in the debug menu's GRAPHICS page
+Two graphics options the game itself does not have on Android, in GAME SETTINGS' GRAPHICS page
 and in `settings.ini`; both change while the game runs (`src/hle/gles.cpp`):
 
 - **Anisotropic filtering** (`anisotropic_filtering=off|2x|4x|8x|16x`, default 4x; 0.3.1 called
@@ -953,52 +954,77 @@ FMOD mixes at 24 kHz, 1024 frames (42.7 ms) per call.
   `FMOD_System_Create` to learn the FMOD system and sets the volume of its master channel
   group (applied on the main thread between frames, so never in the middle of the game's
   own FMOD calls). At the default 70 % the same race clips in 0.001 % of samples. The value is
-  `sound_volume` in `settings.ini` and in the debug menu; `NFSMW_SOUND_VOLUME` overrides it
+  `sound_volume` in `settings.ini` and in GAME SETTINGS; `NFSMW_SOUND_VOLUME` overrides it
   for tests.
 
-## Debug menu (performance settings)
+## GAME SETTINGS and the debug menu
 
-Hold **ZL + ZR** and press **Minus** (the order does not matter) to open the port's own menu.
-The same combination, **B** or **+** closes it. Opening it during a race pauses the race first
-(with the game's own pause), and while it is open the game gets no input. ZL and ZR do nothing
-in this game, so the combination never triggers a game action.
+**GAME SETTINGS (0.4.0)** puts the port's settings in the game's own menus, as the Spider-Man 2
+port's launcher and Pepperland's Settings entry do (`src/game/settings_page.cpp`, opened by
+`src/game/port_menu.cpp`, drawn like the port's other pages over the game: a dark slate panel, red
+capitals, the game's font, a value plate like the game's LANGUAGE row). Two ways in:
 
-Since 0.3.1 it has four pages, switched with **L / R** or by tapping their tabs. **Up/Down**
-picks a setting, **Left/Right** or **A** changes it. The touch screen works too: tap a row, tap
-the left or right half of a value to step it down or up, tap outside to close. Each setting
-shows a line of help, and a warning when the chosen value can make the game run worse. The
-bottom line shows the live frame rate, frame time and GL calls, so the effect of a change is
-visible right away. Changes are saved immediately to `settings.ini` in the port's folder.
+- **Options → GAME SETTINGS**: the Options screen's USAGE SHARING button (EA's usage statistics,
+  sent online; the port is offline and its network calls are refused) gets the text GAME SETTINGS
+  in each of the game's 11 languages in the string tables (`OPTIONS_BUTTON_USAGESHARING`,
+  `src/game/obb_patch.cpp`), and its flow output `USAGE` is answered by the port (the hook on
+  `FlowController::Fire` that also answers the pause menu's HELP).
+- **X on the game's own SETTINGS page** (`OptionsSettingsScreen`, from Options and from the pause
+  menu): the port draws a GAME SETTINGS sign at the page's top right, placed from the camera
+  buttons (`_chase`, `_bumper`) so that it scrolls with the page and fades out under its header. X
+  or a tap on it opens the page; neither reaches the game while the sign is there
+  (`src/game/input.cpp`). So it is also there in a race: pause, SETTINGS, X.
 
-| Page | Setting | Choices | Recommended (default) | What it does |
+Four categories, switched with **L / R** or by tapping their tabs: GRAPHICS, PERFORMANCE,
+CONTROLS & SOUND and UPDATES. **Up/Down** picks a setting, **Left/Right** or **A** changes it,
+**B** (or +) goes back to the game's screen. Touch: tap a tab, a row, or the left or right half of
+a value to step it down or up. Each setting shows its help, the recommended value and, in orange,
+what the chosen value costs; NEXT START marks the ones that apply at the next start. The bottom
+line shows the live frame rate. The texts are English, or Spanish when the game is (`game/lang.h`),
+the updater's messages too. While the page is open the game gets no input and its vibration is held.
+
+The **debug menu** (hold **ZL + ZR** and press **Minus**, the order does not matter; the same
+combination, **B** or **+** closes it) keeps the technical side: a SYSTEM page (the graphics API,
+GL on its own core, direct memory access, all at the next start, and a row that opens GAME
+SETTINGS) and the INFORMATION page. Opening it during a race pauses the race first (with the game's
+own pause). ZL and ZR do nothing in this game, so the combination never triggers a game action.
+Both menus share one description of a setting (`src/game/setting_item.h`): choosing a value saves
+`settings.ini` at once and applies it (`perf::apply`, the gyro's reset, a vibration pulse).
+
+| Where | Setting | Choices | Recommended (default) | What it does |
 |---|---|---|---|---|
 | PERFORMANCE | Frame rate limit | 30 / 60 / off | **30** | The game is made for 30 fps. 60 only helps if the game really reaches it. |
 | PERFORMANCE | VSync | on / off | **on** | Off can tear. With 30 fps and VSync the display shows every second refresh (swap interval 2). |
-| PERFORMANCE | CPU clock | stock (1020) / 1224 / 1428 / 1581 / 1785 MHz | **stock** | The translated game code runs on the CPU. Raise it only if the counter stays below 30 fps. |
+| PERFORMANCE | CPU clock | auto / stock (1020) / 1224 / 1428 / 1581 / 1785 MHz | **auto** | The translated game code runs on the CPU. Auto (0.4.0) raises it a step only while the game needs it (see [CPU clock Auto](#cpu-clock-auto-040)). |
 | PERFORMANCE | GPU clock | auto / stock / 307.2 – 768 MHz | **stock** | The game is light on the GPU. Auto = 460.8 MHz handheld (Nintendo's highest handheld clock), stock when docked. |
 | PERFORMANCE | Memory clock | stock / 1331.2 / 1600 MHz | **stock** | 1600 MHz is the docked memory clock; Nintendo also uses it in handheld mode. |
 | PERFORMANCE | CPU boost while loading | on / off | **on** | 1785 MHz while the game loads, then the clock above (see [Loading](#loading-031)). |
-| PERFORMANCE | GL on its own core | on / off | **on** | The GL thread described under [Performance](#performance). Applies at the next start. |
-| PERFORMANCE | Direct memory access | on / off | **on** | Switch only: the JIT accesses guest memory directly. Turn it off if the game crashes. Next start. |
+| debug menu, SYSTEM | GL on its own core | on / off | **on** | The GL thread described under [Performance](#performance). Applies at the next start. |
+| debug menu, SYSTEM | Direct memory access | on / off | **on** | Switch only: the JIT accesses guest memory directly. Turn it off if the game crashes. Next start. |
 | GRAPHICS | Detail level | highest / high / medium / low | **medium** | The game's own detail tier. Applies the next time the game starts. |
 | GRAPHICS | Phone effects | off / high-end phones / top phones | **high-end phones** | High's effects at Medium (see [Phone effects](#phone-effects-031)). Next start. |
 | GRAPHICS | Anti-aliasing | off / 2x / 4x | **off** | Multisampling of what the game draws to the screen. Costs GPU time. |
 | GRAPHICS | Anisotropic filtering | off / 2x – 16x | **4x** | On every mipmapped texture: the road ahead stays sharp. Called "Texture filtering" (`texture_filtering=`) in 0.3.1; that line is still read. |
 | GRAPHICS | 3D resolution | 100 % – 50 % | **100 %** | Draws the race scene at a lower resolution and stretches it back; menus and HUD stay sharp. Only acts at detail level Highest (see below). |
-| GRAPHICS | Frame-rate counter | off / FPS / full | off | Top-left corner. Full adds frame times, GL calls, clocks and resolution. |
+| PERFORMANCE | Frame-rate counter | off / FPS / full | off | Top-left corner. Full adds frame times, GL calls, clocks and resolution. |
 | CONTROLS & SOUND | Tilt steering | off / on | off | The gyro steering under [Gyro steering](#gyro-steering) (also in the game's Options > Controls). |
 | CONTROLS & SOUND | Tilt for full lock | 15 – 60 degrees | **30** | Smaller = more sensitive. |
 | CONTROLS & SOUND | Invert tilt | off / on | off | For a car that steers the wrong way. |
 | CONTROLS & SOUND | Vibration | off / low / normal / strong | **normal** | Rumble for crashes and nitro (see [Vibration](#vibration-032)). A short pulse when changed. |
 | CONTROLS & SOUND | Sound volume | 100 % – 50 % | **70 %** | Volume of the game's mix before it is turned into 16-bit samples (see [Sound](#sound)). Above 70 % loud moments crackle. |
+| CONTROLS & SOUND | Your songs | with the game's / only yours / off | **with the game's** | MP3 and FLAC files in `music/` (see [Your own songs](#your-own-songs-040)). Next start. |
+| CONTROLS & SOUND | Achievement notices | on / off | **on** | The notice when an achievement unlocks. |
+| UPDATES | Check / download and install / restart | | | The in-game updater (see [Updates inside the game](#updates-inside-the-game-040)). |
+| debug menu, SYSTEM | Graphics API | deko3d / OpenGL | **deko3d** | See [deko3d](#deko3d-040). Next start. |
 
 INFORMATION shows live figures: the version and detail level, the screen and 3D resolution with
 the graphics options in use, frame rate and times, the clocks the hardware runs at (and whether
 the loading boost is on), the SoC and board temperatures (`ts`) and the battery (`psm`), the
 game's memory, the threads running, the latest loading times and the session's length.
 
-"Restore recommended settings" puts the PERFORMANCE and GRAPHICS settings and the sound volume
-back to the defaults above (tilt steering stays as it is). Values that make the game slower are
+GAME SETTINGS' "Restore recommended settings" puts the GRAPHICS and PERFORMANCE settings and the
+sound volume back to the defaults above (tilt steering, vibration, your songs and the notices stay as
+they are); the debug menu's puts its SYSTEM settings back. Values that make the game slower are
 allowed on purpose (that is the point of a test menu); the help line says so when one is picked.
 
 Notes:
@@ -1091,7 +1117,8 @@ src/
   game/         NFS-specific config, the port's folder layout (paths), first-start setup from the
                 player's APK (setup), controls (MOGA), gyro
                 steering (motion), controller menu navigation (ui_nav, overlay), debug menu
-                (debug_menu), performance settings (perf, prefs = settings.ini), fixes for game
+                (debug_menu), the port's pages in the game's menus (port_menu: achievements,
+                save states, GAME SETTINGS in settings_page and setting_item), performance settings (perf, prefs = settings.ini), fixes for game
                 bugs, native versions of hot game code (native), FMOD audio pump, the
                 game's texts and controller picture with the Switch's buttons (obb_patch,
                 controller_art)

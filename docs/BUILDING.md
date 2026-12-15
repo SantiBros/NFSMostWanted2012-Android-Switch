@@ -50,7 +50,7 @@ NFSMW_ROOT=<port folder> ./build/nfsmw --frames 300 --screenshot-every 30
 
 `<port folder>` has the same layout as on the Switch (`game/` with the OBB, `lib/` and
 `assets/`; `save/` is created), so a folder made by `tools/prepare_sd.py` works for both.
-`NFSMW_UPDATE_SERVER=<port>` points the debug menu's UPDATES page at a local test server
+`NFSMW_UPDATE_SERVER=<port>` points GAME SETTINGS' UPDATES page at a local test server
 (`tools/tests/update_test_server.py`) instead of GitHub; `NFSMW_SELF=<name>.nro` names the `.nro` it
 replaces in the port's folder.
 
@@ -135,7 +135,7 @@ GitHub release, with no game files:
 NFSMostWanted2012-<version>.zip     THE download
 └── switch/NFSMostWanted2012/       goes on the SD card
     ├── NFSMostWanted2012.nro       the port (plain icon; one name for every version)
-    ├── README.txt                  the player's guide: the folder, install, controls, debug menu,
+    ├── README.txt                  the player's guide: the folder, install, controls, GAME SETTINGS,
     │                               graphics API, updating, troubleshooting, what's new, SHA-256
     ├── LICENSES.txt                the open-source components and their full licenses
     └── game/PUT_YOUR_GAME_HERE.txt where the player's APK and OBB go
